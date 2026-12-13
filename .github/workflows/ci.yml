@@ -1,0 +1,112 @@
+# CI pipeline: seven stages, each one runs only if the previous one is green.
+#
+#   lint -> test -> SAST -> secret scan -> dependency scan -> Dockerfile lint -> Docker build (+ SBOM)
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# The workflow only needs to read the code.
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: 1. Lint (eslint)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+
+  test:
+    name: 2. Unit tests with coverage
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node --test --experimental-test-coverage
+
+  sast:
+    name: 3. SAST (eslint-plugin-security)
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run sast
+
+  secret-scan:
+    name: 4. Secret scan (gitleaks)
+    needs: sast
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # gitleaks scans the whole git history, not just the last commit
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  dependency-scan:
+    name: 5. Dependency scan (npm audit)
+    needs: secret-scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm audit --audit-level=high
+
+  dockerfile-lint:
+    name: 6. Dockerfile lint (hadolint)
+    needs: dependency-scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hadolint/hadolint-action@v3.5.0
+        with:
+          dockerfile: Dockerfile
+          failure-threshold: warning
+
+  docker-build:
+    name: 7. Docker build, smoke test and SBOM
+    needs: dockerfile-lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - name: Build the image (unit tests run inside the build)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          push: false
+          tags: qualityflow:ci
+      - name: Smoke test - the container starts and /healthz answers
+        run: |
+          docker run -d --name qualityflow -p 8080:8080 qualityflow:ci
+          curl --fail --silent --retry 10 --retry-delay 1 --retry-connrefused http://localhost:8080/healthz
+          docker rm -f qualityflow
+      - name: Generate the SBOM (CycloneDX) and upload it as an artifact
+        uses: anchore/sbom-action@v0
+        with:
+          image: qualityflow:ci
+          format: cyclonedx-json
+          artifact-name: sbom.cyclonedx.json

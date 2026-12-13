@@ -1,0 +1,82 @@
+// QualityFlow web app: requirements, sprints and tests in one place.
+//
+// createApp(db) builds the Express app. The database object is passed in by
+// server.js, so the tests can pass a fake one instead (same idea as HW-3).
+//
+// Pages are rendered on the server with EJS templates from views/.
+const path = require('node:path');
+const express = require('express');
+
+// Shown on the overview page. Defaults to the version in package.json.
+const APP_VERSION = process.env.APP_VERSION ?? require('./package.json').version;
+
+// Browser hardening headers. The CSP only allows our own files: no inline
+// scripts, no CDNs. That is why all CSS and JS live in public/.
+const SECURITY_HEADERS = {
+  'Content-Security-Policy': "default-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'self'",
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'same-origin',
+};
+
+function createApp(db) {
+  const app = express();
+  app.disable('x-powered-by');
+  app.set('view engine', 'ejs');
+  app.set('views', path.join(__dirname, 'views'));
+
+  // Health endpoints come first, before any middleware, so the platform's
+  // probes never depend on sessions, body parsing or anything added later.
+
+  // Liveness: the process is up. Always 200, does not touch the database.
+  app.get('/healthz', (req, res) => {
+    res.json({ status: 'ok' });
+  });
+
+  // Readiness: 200 only when the database is reachable and migrated.
+  app.get('/readyz', async (req, res) => {
+    try {
+      await db.ping();
+      res.json({ status: 'ready' });
+    } catch {
+      res.status(503).json({ status: 'not ready' });
+    }
+  });
+
+  app.use((req, res, next) => {
+    res.set(SECURITY_HEADERS);
+    next();
+  });
+  app.use(express.static(path.join(__dirname, 'public')));
+  app.use(express.urlencoded({ extended: false }));
+
+  app.get('/', async (req, res) => {
+    // The home page shows whether the database is reachable; it must still
+    // render when it is not.
+    const databaseReady = await db.ping().then(() => true, () => false);
+    res.render('home', { title: 'Overview', databaseReady, version: APP_VERSION });
+  });
+
+  // No route matched.
+  app.use((req, res) => {
+    res.status(404).render('error', {
+      title: 'Page not found',
+      message: 'The page you are looking for does not exist.',
+    });
+  });
+
+  // Any error thrown in a route ends up here (Express 5 also forwards rejected
+  // promises). Log the details on the server, show the user a generic message.
+  // The unused _next parameter is required: four arguments mark an error handler.
+  app.use((err, req, res, _next) => {
+    console.error('request failed:', req.method, req.path, err.message);
+    res.status(500).render('error', {
+      title: 'Something went wrong',
+      message: 'The server could not complete the request. Please try again.',
+    });
+  });
+
+  return app;
+}
+
+module.exports = createApp;
