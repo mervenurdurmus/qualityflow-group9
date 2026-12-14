@@ -102,8 +102,18 @@ jobs:
       - name: Smoke test - the container starts and /healthz answers
         run: |
           docker run -d --name qualityflow -p 8080:8080 qualityflow:ci
-          curl --fail --silent --retry 10 --retry-delay 1 --retry-connrefused http://localhost:8080/healthz
-          docker rm -f qualityflow
+          # The port is published before Node is listening, so the first
+          # requests can be refused or reset. Try once a second, up to 15 times.
+          for attempt in $(seq 1 15); do
+            if curl --fail --silent http://localhost:8080/healthz; then
+              docker rm -f qualityflow
+              exit 0
+            fi
+            sleep 1
+          done
+          # Still no answer: show why, then fail the stage.
+          docker logs qualityflow
+          exit 1
       - name: Generate the SBOM (CycloneDX) and upload it as an artifact
         uses: anchore/sbom-action@v0
         with:

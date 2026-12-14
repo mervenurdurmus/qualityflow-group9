@@ -21,6 +21,14 @@ COPY test ./test
 RUN npm test && touch /tmp/tests-passed
 
 FROM base AS runtime
+# Image-scan hardening. The running app only needs `node`:
+#  - install the Debian security updates released after the base image was built
+#  - remove npm, npx and corepack (their bundled packages are what the scan flags)
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/* \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+              /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 ENV NODE_ENV=production \
     PORT=8080
 COPY --from=deps /app/node_modules ./node_modules
