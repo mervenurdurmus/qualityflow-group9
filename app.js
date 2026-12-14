@@ -17,7 +17,7 @@ const sprintRoutes = require('./src/routes/sprints');
 const { requirementStatusInfo, testResultInfo } = require('./src/status');
 const { LIMITS } = require('./src/forms');
 
-// Shown on the overview page. Defaults to the version in package.json.
+// Shown at the bottom of every page. Defaults to the version in package.json.
 const APP_VERSION = process.env.APP_VERSION ?? require('./package.json').version;
 
 // Browser hardening headers. The CSP only allows our own files: no inline
@@ -47,6 +47,7 @@ function createApp(db, store = createStore(db)) {
   // app.locals is visible in every template: the inputs take their maxlength
   // from the same numbers the server checks against.
   app.locals.limits = LIMITS;
+  app.locals.version = APP_VERSION;
   // Helpers the templates call: label and colour of a status, and time format.
   app.locals.requirementStatusInfo = requirementStatusInfo;
   app.locals.testResultInfo = testResultInfo;
@@ -78,11 +79,9 @@ function createApp(db, store = createStore(db)) {
   app.use(express.static(path.join(__dirname, 'public')));
   app.use(express.urlencoded({ extended: false }));
 
-  app.get('/', async (req, res) => {
-    // The home page shows whether the database is reachable; it must still
-    // render when it is not.
-    const databaseReady = await db.ping().then(() => true, () => false);
-    res.render('home', { title: 'Overview', databaseReady, version: APP_VERSION });
+  // The start page is the list of projects (src/routes/projects.js).
+  app.get('/', (req, res) => {
+    res.redirect('/projects');
   });
 
   app.use(projectRoutes(store));

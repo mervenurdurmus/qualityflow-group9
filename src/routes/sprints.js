@@ -100,7 +100,7 @@ function sprintRoutes(store) {
     await renderSprint(res, sprint);
   });
 
-  // Only the board, without the rest of the page. public/board.js asks for
+  // Only the board, without the rest of the page. public/refresh.js asks for
   // this every few seconds and swaps it into the open page (FR-23).
   router.get('/sprints/:sprintId/board', async (req, res, next) => {
     const sprint = await findSprint(req);

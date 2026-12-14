@@ -1,27 +1,99 @@
 /* QualityFlow styles. One file, no framework, no CDN (the CSP only allows our own files). */
 
-:root {
-  --bg: #f3f4f7;
-  --surface: #ffffff;
-  --ink: #161d2e;
-  --muted: #5c6779;
-  --line: #dde1e8;
-  --brand: #3447c9;
-  --brand-dark: #26359b;
-  --sidebar: #111827;
-  --sidebar-ink: #c9d1e0;
+/* ---------- Fonts ---------- */
 
-  /* Status colours, used by badges and (later) the sprint board columns. */
-  --verified: #17703f;
-  --verified-bg: #e1f4e8;
-  --failed: #ad2318;
-  --failed-bg: #fce6e3;
-  --waiting: #8a5700;
-  --waiting-bg: #fff1cf;
-  --none: #566173;
-  --none-bg: #e9ecf1;
+/* IBM Plex Sans (text) and IBM Plex Mono (app name, numbers, labels), served
+   from public/fonts. Each weight has two files: "latin" holds the basic
+   letters, "latin-ext" adds letters such as ğ, ş and İ. The browser downloads
+   a file only when the page has a letter from its unicode-range. */
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-sans-latin-ext-400-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-sans-latin-ext-600-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-mono-latin-ext-400-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-mono-latin-ext-500-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* ---------- Colours ---------- */
+
+/* The interface is black and white. The only colours on a page are the four
+   statuses, so colour always means "result of the tests". */
+:root {
+  /* Tells the browser to draw its own parts (date picker, scrollbars) dark. */
+  color-scheme: dark;
+
+  --bg: #0e0f11;
+  --surface: #17191d;
+  --surface-hover: #1d2025;
+  --line: #2a2d33;
+  --line-control: #454a54; /* border of a field or a quiet button */
+  --line-strong: #636975; /* the same border while the mouse is over it */
+  --ink: #ecedee;
+  --muted: #9a9fa8;
+
+  /* Status colours: bright text on a dark fill of the same hue. */
+  --verified: #4ade80;
+  --verified-bg: #12281b;
+  --failed: #ff8a80;
+  --failed-bg: #331614;
+  --waiting: #fbbf24;
+  --waiting-bg: #2f2409;
+  --none: #b3b8c1;
+  --none-bg: #24272d;
+  --none-bar: #5b616d; /* "no tests" as a solid block in a status bar */
 
   --radius: 10px;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 * { box-sizing: border-box; }
@@ -30,84 +102,183 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: var(--sans);
   font-size: 15px;
   line-height: 1.55;
 }
 
-h1, h2 { line-height: 1.2; margin: 0 0 8px; text-wrap: balance; }
-h1 { font-size: 28px; letter-spacing: -0.01em; }
-h2 { font-size: 17px; }
+h1, h2 { line-height: 1.2; margin: 0 0 8px; font-weight: 600; text-wrap: balance; }
+h1 { font-size: 26px; letter-spacing: -0.01em; }
+h2 { font-size: 16px; }
 p { margin: 0 0 12px; }
-a { color: var(--brand); }
+a { color: var(--ink); text-underline-offset: 3px; }
 
-/* ---------- Layout: fixed sidebar + scrolling content ---------- */
+/* Keyboard focus on links and buttons: a white ring. Fields have their own
+   quieter focus style, see "Lists, forms and messages". */
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-.shell {
-  display: grid;
-  grid-template-columns: 232px 1fr;
+/* ---------- Layout: one centred column ---------- */
+
+.page {
+  max-width: 1080px;
   min-height: 100vh;
-}
-
-.sidebar {
-  background: var(--sidebar);
-  color: var(--sidebar-ink);
-  padding: 22px 16px;
+  margin: 0 auto;
+  padding: 0 32px 28px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
 }
 
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: #ffffff;
-  font-size: 18px;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-/* The logo: a rounded square with a check mark drawn from two borders. */
-.brand-mark {
-  width: 26px;
-  height: 26px;
-  border-radius: 7px;
-  background: var(--brand);
-  position: relative;
-}
-.brand-mark::after {
-  content: "";
-  position: absolute;
-  left: 9px;
-  top: 5px;
-  width: 6px;
-  height: 11px;
-  border: solid #ffffff;
-  border-width: 0 2.5px 2.5px 0;
-  transform: rotate(45deg);
-}
-
-.nav { display: flex; flex-direction: column; gap: 2px; }
-
-.nav-link {
-  color: var(--sidebar-ink);
-  text-decoration: none;
-  padding: 8px 10px;
-  border-radius: 7px;
-}
-.nav-link:hover { background: rgba(255, 255, 255, 0.08); color: #ffffff; }
-
-.sidebar-foot { margin-top: auto; margin-bottom: 0; font-size: 12px; opacity: 0.7; }
+.topbar { padding: 20px 0 8px; }
 
 .content {
-  padding: 32px 40px 56px;
-  max-width: 1080px;
-  width: 100%;
   display: flex;
   flex-direction: column;
   gap: 18px;
+  padding-top: 14px;
 }
+
+.page-foot {
+  margin-top: auto;
+  padding-top: 32px;
+  text-align: center;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+/* ---------- The app name with its status bar (the logo) ---------- */
+
+.wordmark {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 5px;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  text-decoration: none;
+}
+.wordmark-bar { display: flex; gap: 3px; height: 3px; }
+.wordmark-hero { font-size: 46px; gap: 12px; }
+.wordmark-hero .wordmark-bar { gap: 4px; height: 6px; }
+
+/* One block of a status bar. In a project's bar every block is one requirement. */
+.seg { flex: 1; min-width: 0; border-radius: 2px; }
+.seg-verified { background: var(--verified); }
+.seg-failed   { background: var(--failed); }
+.seg-waiting  { background: var(--waiting); }
+.seg-no_tests { background: var(--none-bar); }
+
+/* The bar of the logo is decoration: fixed widths. */
+.wordmark-bar .seg-verified { flex: 4; }
+.wordmark-bar .seg-failed   { flex: 1; }
+.wordmark-bar .seg-waiting,
+.wordmark-bar .seg-no_tests { flex: 2; }
+
+/* ---------- Start page: name, purpose, projects ---------- */
+
+.home-actions { display: flex; justify-content: flex-end; padding-top: 10px; }
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  margin: 18px 0 26px;
+  text-align: center;
+}
+.hero h1, .hero .lead { margin: 0; }
+.hero .lead { font-size: 17px; }
+
+.home {
+  width: 100%;
+  max-width: 920px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.list-head .eyebrow { margin: 0; }
+
+/* Which colour is which status. */
+.legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+.legend .seg { flex: none; width: 8px; height: 8px; }
+
+/* The projects: one panel, one row per project. */
+.project-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+}
+.project-rows li + li { border-top: 1px solid var(--line); }
+
+.project-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px 32px;
+  padding: 16px 22px;
+  text-decoration: none;
+}
+.project-row:hover { background: var(--surface-hover); }
+
+.project-text { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.project-name { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+/* A long description is cut after two lines. */
+.project-note {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.project-status {
+  flex: 0 1 420px;
+  min-width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-family: var(--mono);
+}
+.project-count { font-size: 13px; }
+.project-breakdown { color: var(--muted); font-size: 12px; }
+
+.bar { display: flex; gap: 2px; height: 8px; overflow: hidden; }
+/* A project without requirements: an empty outline instead of blocks. */
+.bar-empty { border: 1px dashed var(--line-strong); border-radius: 2px; }
+
+.archived summary { padding: 10px 0; color: var(--muted); font-weight: 600; cursor: pointer; }
+
+/* "Updated 16:05:42" under a part of the page that refreshes itself. */
+.refresh-note { margin: 10px 0 0; color: var(--muted); font-family: var(--mono); font-size: 12px; }
 
 /* ---------- Building blocks ---------- */
 
@@ -117,9 +288,10 @@ a { color: var(--brand); }
 .eyebrow {
   margin: 0 0 6px;
   color: var(--muted);
+  font-family: var(--mono);
   font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-weight: 500;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
@@ -131,32 +303,31 @@ a { color: var(--brand); }
 }
 .card > :last-child { margin-bottom: 0; }
 
-.grid-3 {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 18px;
-}
-
+/* The main action of a page: white on the dark page. */
 .button {
-  display: inline-block;
-  background: var(--brand);
-  color: #ffffff;
-  border: 0;
-  border-radius: 7px;
-  padding: 8px 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px; /* the same height as a field, so they line up in a row */
+  background: var(--ink);
+  color: var(--bg);
+  border: 1px solid var(--ink);
+  border-radius: 6px;
+  padding: 0 14px;
   font: inherit;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
 }
-.button:hover { background: var(--brand-dark); }
+.button:hover { background: #ffffff; border-color: #ffffff; }
 
 .badge {
   display: inline-block;
-  border-radius: 999px;
-  padding: 2px 10px;
-  font-size: 13px;
-  font-weight: 600;
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
   white-space: nowrap;
 }
 .badge-verified { background: var(--verified-bg); color: var(--verified); }
@@ -164,48 +335,21 @@ a { color: var(--brand); }
 .badge-waiting  { background: var(--waiting-bg);  color: var(--waiting); }
 .badge-none     { background: var(--none-bg);     color: var(--none); }
 
-/* The epic -> requirement -> ... chain on the overview page. */
-.chain {
-  list-style: none;
-  margin: 12px 0 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 0;
-}
-.chain li {
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  padding: 6px 12px;
-  font-weight: 600;
-}
-.chain li + li { margin-left: 34px; position: relative; }
-.chain li + li::before {
-  content: "→";
-  position: absolute;
-  left: -24px;
-  color: var(--muted);
-  font-weight: 400;
-}
-
 .table { width: 100%; border-collapse: collapse; margin-top: 8px; }
 .table th, .table td {
   text-align: left;
   padding: 9px 8px;
   border-bottom: 1px solid var(--line);
 }
-.table th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
-.table tr:last-child td { border-bottom: 0; }
-
-.facts {
-  display: grid;
-  grid-template-columns: 120px 1fr;
-  gap: 8px 12px;
-  margin: 10px 0 0;
+.table th {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
-.facts dt { color: var(--muted); }
-.facts dd { margin: 0; }
+.table tr:last-child td { border-bottom: 0; }
 
 /* ---------- Lists, forms and messages ---------- */
 
@@ -228,42 +372,74 @@ a { color: var(--brand); }
 .list-title:hover { text-decoration: underline; }
 .list-note { margin: 2px 0 0; color: var(--muted); }
 
-/* Epic priority. Deliberately not red/green: those colours mean test results. */
+/* Epic priority and sprint state. Deliberately without colour: colours mean
+   test results. The strongest one is white, the weakest only an outline. */
 /* Only the first letter: "High priority", not "High Priority". */
 .badge-priority::first-letter, .badge-state::first-letter { text-transform: uppercase; }
 
-/* Sprint state. */
-.badge-planned { background: var(--none-bg); color: var(--none); }
-.badge-active  { background: #e3e7fb; color: var(--brand-dark); }
-.badge-closed  { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+.badge-active, .badge-high    { background: var(--ink); color: var(--bg); }
+.badge-planned, .badge-medium { background: var(--none-bg); color: var(--none); }
+.badge-closed, .badge-low     { background: transparent; color: var(--muted); border: 1px solid var(--line-strong); }
 h1 .badge { vertical-align: middle; margin-left: 8px; }
-.badge-high   { background: #e3e7fb; color: var(--brand-dark); }
-.badge-medium { background: var(--none-bg); color: var(--none); }
-.badge-low    { background: transparent; color: var(--muted); border: 1px solid var(--line); }
 
 .form { display: grid; gap: 12px; max-width: 560px; margin-top: 12px; }
 .field { display: grid; gap: 4px; }
 .field span { font-size: 13px; font-weight: 600; }
 .field small { color: var(--muted); font-weight: 400; }
 
-input[type="text"], textarea, select {
+input[type="text"], input[type="date"], textarea, select {
   width: 100%;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: #ffffff;
+  padding: 8px 12px;
+  border: 1px solid var(--line-control);
+  border-radius: 6px;
+  background: var(--bg);
   color: var(--ink);
   font: inherit;
 }
+input[type="text"], input[type="date"], select { height: 40px; }
 textarea { min-height: 84px; resize: vertical; }
-input[type="text"]:focus, textarea:focus, select:focus {
-  outline: 2px solid var(--brand);
-  outline-offset: 1px;
-  border-color: var(--brand);
+::placeholder { color: #7f8590; opacity: 1; }
+
+input[type="text"]:hover, input[type="date"]:hover, textarea:hover, select:hover {
+  border-color: var(--line-strong);
+}
+/* The field being typed in: its own border turns white, with a faint glow
+   around it instead of the thick ring used for links and buttons. */
+input[type="text"]:focus, input[type="date"]:focus, textarea:focus, select:focus {
+  outline: none;
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px rgba(236, 237, 238, 0.14);
 }
 
+/* A dropdown with our own arrow. The browser's arrow is switched off because
+   it cannot be moved away from the edge. The arrow is a file (not written
+   into this stylesheet) because the CSP only allows images from our server. */
+select {
+  appearance: none;
+  padding-right: 36px;
+  background-image: url("/chevron.svg");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px;
+}
+
+/* Titles that fold a form open and closed (<details>): the same arrow,
+   pointing right while closed and down while open. */
+summary { display: flex; align-items: center; gap: 8px; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::before {
+  content: "";
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background: url("/chevron.svg") center / 12px no-repeat;
+  transform: rotate(-90deg);
+}
+details[open] > summary::before { transform: none; }
+input[type="checkbox"] { accent-color: var(--ink); }
+
 /* Tabs under the project title. */
-.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--line); }
 .tab {
   padding: 8px 12px;
   color: var(--muted);
@@ -273,14 +449,14 @@ input[type="text"]:focus, textarea:focus, select:focus {
   margin-bottom: -1px;
 }
 .tab:hover { color: var(--ink); }
-.tab-active { color: var(--brand); border-bottom-color: var(--brand); }
+.tab-active { color: var(--ink); border-bottom-color: var(--ink); }
 
 /* A list row with a title on the left and a note on the right. */
 .list-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .list-row .list-note { margin: 0; white-space: nowrap; }
 
 /* The narrow "#" column of the steps table. */
-.col-number { width: 40px; color: var(--muted); }
+.col-number { width: 40px; color: var(--muted); font-family: var(--mono); }
 
 /* A form placed under other content of the same card. */
 .form-divided { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
@@ -290,27 +466,17 @@ input[type="text"]:focus, textarea:focus, select:focus {
 .check input { flex: none; }
 .check small { color: var(--muted); margin-left: 6px; }
 
-/* Pass / Fail buttons of a test run. */
-.actions { display: flex; gap: 8px; }
-.button-pass { background: var(--verified); }
-.button-pass:hover { background: #0f5730; }
-.button-fail { background: var(--failed); }
-.button-fail:hover { background: #8a1a12; }
+/* Buttons side by side: Pass / Fail of a test run, Create / Cancel of a form. */
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.button-pass, .button-pass:hover { background: var(--verified); border-color: var(--verified); }
+.button-fail, .button-fail:hover { background: var(--failed); border-color: var(--failed); }
+.button-pass:hover, .button-fail:hover { filter: brightness(1.12); }
 
 .muted { color: var(--muted); }
 .lead .badge, .list-note .badge { margin-left: 8px; }
 
 /* Two fields side by side (the sprint dates). */
 .field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-input[type="date"] {
-  width: 100%;
-  padding: 7px 10px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: #ffffff;
-  color: var(--ink);
-  font: inherit;
-}
 
 /* ---------- Sprint board: one column per status ---------- */
 
@@ -321,7 +487,8 @@ input[type="date"] {
   align-items: start;
 }
 .board-column {
-  background: #e9ecf2;
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 12px;
   min-height: 120px;
@@ -331,12 +498,11 @@ input[type="date"] {
 }
 .board-column h2 { margin: 0; font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
 .board-card {
-  background: var(--surface);
+  background: var(--bg);
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 10px 12px;
 }
-.board-updated { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
 
 /* A button that looks like a small link (used on the board cards). */
 .link-button {
@@ -352,12 +518,9 @@ input[type="date"] {
 }
 .link-button:hover { color: var(--failed); }
 
-/* The numbered "How to use it" list on the overview page. */
-.how-to { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
-
-/* A quieter button for secondary actions (copy, archive, restore, clear). */
-.button-secondary { background: #ffffff; color: var(--brand); border: 1px solid var(--line); }
-.button-secondary:hover { background: var(--bg); }
+/* A quieter button for secondary actions (copy, archive, restore, clear, cancel). */
+.button-secondary { background: var(--surface); color: var(--ink); border-color: var(--line-control); }
+.button-secondary:hover { background: var(--line); border-color: var(--line-strong); }
 
 /* Small square buttons in the steps table: move up, move down, delete. */
 .col-actions { width: 120px; white-space: nowrap; }
@@ -365,15 +528,15 @@ input[type="date"] {
 .icon-button {
   width: 28px;
   height: 28px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-control);
   border-radius: 6px;
-  background: #ffffff;
+  background: var(--surface);
   color: var(--ink);
   font: inherit;
   line-height: 1;
   cursor: pointer;
 }
-.icon-button:hover { background: var(--bg); }
+.icon-button:hover { background: var(--line); }
 .icon-button:disabled { opacity: 0.35; cursor: default; }
 .icon-danger:hover { background: var(--failed-bg); color: var(--failed); border-color: var(--failed); }
 
@@ -395,14 +558,14 @@ input[type="date"] {
 }
 
 /* A whole card that stays folded until its title is clicked. */
-details.card > summary { color: var(--brand); font-weight: 600; cursor: pointer; }
+details.card > summary { font-weight: 600; cursor: pointer; }
 .expand-danger summary { color: var(--failed); }
 .expand-danger p { margin-top: 10px; }
 .page-head form { margin-top: 4px; }
 
 /* A form that stays folded until its title is clicked (<details>). */
 .expand { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
-.expand summary { color: var(--brand); font-weight: 600; cursor: pointer; }
+.expand summary { font-weight: 600; cursor: pointer; }
 
 /* Message shown when a form was rejected. */
 .alert {
@@ -418,15 +581,12 @@ details.card > summary { color: var(--brand); font-weight: 600; cursor: pointer;
 /* Keeps the line breaks of multi-line text such as acceptance criteria. */
 .prewrap { white-space: pre-wrap; overflow-wrap: anywhere; }
 
-/* ---------- Small screens: sidebar becomes a top bar ---------- */
+/* ---------- Small screens ---------- */
 
 @media (max-width: 760px) {
-  .shell { grid-template-columns: 1fr; }
-  .sidebar { flex-direction: row; align-items: center; padding: 12px 16px; }
-  .sidebar-foot { display: none; }
-  .nav { flex-direction: row; }
-  .content { padding: 20px 16px 40px; }
-  .grid-3 { grid-template-columns: 1fr; }
+  .page { padding: 0 16px 24px; }
+  .wordmark-hero { font-size: 34px; }
+  .project-status { flex-basis: 100%; }
   .board-columns { grid-template-columns: 1fr 1fr; }
   .filters { grid-template-columns: 1fr; }
 }

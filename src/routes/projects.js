@@ -1,6 +1,8 @@
 // Pages for projects, epics and requirements.
 //
-//   GET  /projects                       list of projects + "new project" form   (FR-01)
+//   GET  /projects                       start page: the projects with their status
+//   GET  /projects/list                  only the list, for public/refresh.js
+//   GET  /projects/new                   "new project" form                      (FR-01)
 //   POST /projects                       create a project                        (FR-01)
 //   GET  /projects/:projectId            one project: its epics and requirements
 //   POST /projects/:projectId/epics      create an epic with a priority          (FR-04)
@@ -21,32 +23,81 @@
 const express = require('express');
 const { toId, readProjectForm, readEpicForm, readRequirementForm } = require('../forms');
 const { PRIORITIES, sortByPriority } = require('../priority');
-const { statusOf } = require('../status');
+const { statusOf, boardColumns, REQUIREMENT_STATUSES } = require('../status');
 const loadProjectStatus = require('../project-status');
+
+// A status bar reads from verified to "no tests": the board columns backwards.
+const BAR_STATUSES = [...REQUIREMENT_STATUSES].reverse();
 
 function projectRoutes(store) {
   const router = express.Router();
 
-  // ---------- Projects ----------
+  // ---------- Start page: the list of projects ----------
 
-  async function renderProjectList(res, { status = 200, error = null } = {}) {
-    const projects = await store.listProjects();
-    res.status(status).render('projects', {
-      title: 'Projects',
-      projects: projects.filter((project) => !project.archived),
-      archived: projects.filter((project) => project.archived),
-      error,
-    });
+  // Adds to a project what its row on the start page shows: how many
+  // requirements it has and what their statuses are.
+  async function withStatusSummary(project) {
+    const requirements = await store.listRequirements(project.id);
+    const { statuses } = await loadProjectStatus(store, project.id);
+    const withStatus = requirements.map((requirement) => ({
+      ...requirement,
+      status: statusOf(statuses, requirement.id),
+    }));
+
+    // The same grouping as the sprint board, here for the whole project.
+    const columns = boardColumns(withStatus).reverse();
+    // The bar again in words, e.g. "1 verified · 2 waiting for tests".
+    const breakdown = columns
+      .filter((column) => column.requirements.length > 0)
+      .map((column) => `${column.requirements.length} ${column.label.toLowerCase()}`)
+      .join(' · ');
+
+    return { ...project, total: requirements.length, columns, breakdown };
+  }
+
+  // The projects that are not archived, each with its status summary.
+  async function loadOpenProjects(projects) {
+    const open = projects.filter((project) => !project.archived);
+    return Promise.all(open.map(withStatusSummary));
   }
 
   router.get('/projects', async (req, res) => {
-    await renderProjectList(res);
+    const projects = await store.listProjects();
+    res.render('projects', {
+      title: 'Projects',
+      projects: await loadOpenProjects(projects),
+      archived: projects.filter((project) => project.archived),
+      statuses: BAR_STATUSES,
+      updatedAt: new Date(),
+    });
+  });
+
+  // Only the list, without the rest of the page. public/refresh.js asks for
+  // this every few seconds and swaps it into the open start page.
+  router.get('/projects/list', async (req, res) => {
+    const projects = await store.listProjects();
+    res.render('partials/project-list', {
+      projects: await loadOpenProjects(projects),
+      updatedAt: new Date(),
+    });
+  });
+
+  // ---------- New project ----------
+
+  const EMPTY_PROJECT = { name: '', description: '' };
+
+  function renderNewProject(res, { status = 200, values = EMPTY_PROJECT, error = null } = {}) {
+    res.status(status).render('project-new', { title: 'New project', values, error });
+  }
+
+  router.get('/projects/new', (req, res) => {
+    renderNewProject(res);
   });
 
   router.post('/projects', async (req, res) => {
     const { values, error } = readProjectForm(req.body);
     if (error) {
-      return renderProjectList(res, { status: 400, error });
+      return renderNewProject(res, { status: 400, values, error });
     }
     const id = await store.createProject(values);
     res.redirect(303, `/projects/${id}`);

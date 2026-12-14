@@ -72,8 +72,8 @@ test('editing a project with an empty name is rejected and nothing changes', asy
 test('archiving hides the project from the list; restoring brings it back', async () => {
   const store = await fullStore();
   const app = createApp(db, store);
-  // The part of the projects page above the "Archived" heading.
-  const activeList = async () => (await request(app).get('/projects')).text.split('<h2>Archived</h2>')[0];
+  // The part of the start page above the folded "Archived" section.
+  const activeList = async () => (await request(app).get('/projects')).text.split('<details class="archived">')[0];
 
   assert.match(await activeList(), /Mobile banking/);
 
@@ -85,7 +85,8 @@ test('archiving hides the project from the list; restoring brings it back', asyn
 
   // Still listed under "Archived", still reachable, and marked as archived.
   const list = (await request(app).get('/projects')).text;
-  assert.match(list.split('<h2>Archived</h2>')[1], /Mobile banking/);
+  assert.match(list, /<summary>Archived \(1\)<\/summary>/);
+  assert.match(list.split('<details class="archived">')[1], /Mobile banking/);
   const page = await request(app).get('/projects/1');
   assert.equal(page.status, 200);
   assert.match(page.text, /This project is archived/);

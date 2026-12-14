@@ -27,8 +27,8 @@
 
 <%- include('partials/error', { error }) %>
 
-<%# board.js finds this element by its data-board-url and refreshes what is inside. %>
-<section class="board" data-board-url="/sprints/<%= sprint.id %>/board">
+<%# refresh.js finds this element by its data-refresh-url and refreshes what is inside. %>
+<section class="board" data-refresh-url="/sprints/<%= sprint.id %>/board">
   <%- include('partials/board', { sprint, columns, updatedAt }) %>
 </section>
 
@@ -54,6 +54,6 @@
 <% } %>
 
 <%# Our own file from public/. The CSP does not allow scripts written inside the page. %>
-<script src="/board.js" defer></script>
+<script src="/refresh.js" defer></script>
 
 <%- include('partials/foot') %>

@@ -43,19 +43,10 @@ test('health endpoints are registered before the middleware', async () => {
   }
 });
 
-test('home page renders and shows the database as connected', async () => {
+test('the root address leads to the project list, which is the start page', async () => {
   const r = await request(createApp(readyDb)).get('/');
-  assert.equal(r.status, 200);
-  assert.match(r.headers['content-type'], /text\/html/);
-  assert.match(r.text, /QualityFlow/);
-  assert.match(r.text, /Connected/);
-  assert.match(r.text, /<a class="button" href="\/projects">Open projects<\/a>/);
-});
-
-test('home page still renders when the database is down', async () => {
-  const r = await request(createApp(downDb)).get('/');
-  assert.equal(r.status, 200);
-  assert.match(r.text, /Not connected/);
+  assert.equal(r.status, 302);
+  assert.equal(r.headers.location, '/projects');
 });
 
 test('pages send security headers and hide the framework', async () => {
@@ -72,22 +63,30 @@ test('stylesheet is served from public/', async () => {
   assert.match(r.headers['content-type'], /text\/css/);
 });
 
-test('unknown path gives a 404 page', async () => {
+test('fonts are served from public/, so the CSP needs no outside address', async () => {
+  const r = await request(createApp(readyDb)).get('/fonts/ibm-plex-sans-latin-400-normal.woff2');
+  assert.equal(r.status, 200);
+  assert.match(r.headers['content-type'], /font\/woff2/);
+});
+
+test('unknown path gives a 404 page with the app name and the version', async () => {
   const r = await request(createApp(readyDb)).get('/no-such-page');
   assert.equal(r.status, 404);
   assert.match(r.text, /Page not found/);
+  assert.match(r.text, /<a class="wordmark" href="\/projects">/);
+  assert.match(r.text, /CENG413 · Group 9 · v\d+\.\d+\.\d+/);
 });
 
 test('an unexpected error gives a generic 500 page without details', async (t) => {
   t.mock.method(console, 'error', () => {}); // keep the test output clean
-  // ping() throws synchronously here, which the home route does not expect,
-  // so the error reaches the error handler.
-  const explodingDb = {
-    ping() {
+  // The store fails in a way the route does not expect, so the error reaches
+  // the error handler.
+  const brokenStore = {
+    listProjects: async () => {
       throw new Error('secret internal detail');
     },
   };
-  const r = await request(createApp(explodingDb)).get('/');
+  const r = await request(createApp(readyDb, brokenStore)).get('/projects');
   assert.equal(r.status, 500);
   assert.match(r.text, /Something went wrong/);
   assert.doesNotMatch(r.text, /secret internal detail/);

@@ -1,60 +1,48 @@
-<%- include('partials/head', { title }) %>
+<%- include('partials/head', { title, hero: true }) %>
 
-<header class="page-head">
-  <p class="eyebrow">Manager / PM</p>
-  <h1>Projects</h1>
-  <p class="lead">A project holds the epics, requirements, sprints and tests of one product.</p>
+<div class="home-actions">
+  <a class="button" href="/projects/new">New project</a>
+</div>
+
+<header class="hero">
+  <h1 class="wordmark wordmark-hero"><%- include('partials/wordmark') %></h1>
+  <p class="lead">Requirements, sprints and tests in one traceable flow.</p>
 </header>
 
-<%- include('partials/error', { error }) %>
-
-<section class="card">
-  <h2>All projects</h2>
-  <% if (projects.length === 0) { %>
-    <p class="empty">No projects yet. Create the first one below.</p>
-  <% } else { %>
-    <ul class="list">
-      <% for (const project of projects) { %>
-        <li>
-          <a class="list-title" href="/projects/<%= project.id %>"><%= project.name %></a>
-          <% if (project.description) { %>
-            <p class="list-note"><%= project.description %></p>
-          <% } %>
-        </li>
+<section class="home">
+  <div class="list-head">
+    <p class="eyebrow">Projects</p>
+    <ul class="legend">
+      <% for (const status of statuses) { %>
+        <li><span class="seg seg-<%= status.key %>"></span><%= status.label %></li>
       <% } %>
     </ul>
+  </div>
+
+  <%# refresh.js finds this element by its data-refresh-url and refreshes what
+      is inside, so the bars follow the test runs without a reload. %>
+  <div data-refresh-url="/projects/list">
+    <%- include('partials/project-list', { projects, updatedAt }) %>
+  </div>
+
+  <% if (archived.length > 0) { %>
+    <details class="archived">
+      <summary>Archived (<%= archived.length %>)</summary>
+      <ul class="list">
+        <% for (const project of archived) { %>
+          <li class="list-row">
+            <a class="list-title" href="/projects/<%= project.id %>"><%= project.name %></a>
+            <form method="post" action="/projects/<%= project.id %>/restore">
+              <button class="button button-secondary" type="submit">Restore</button>
+            </form>
+          </li>
+        <% } %>
+      </ul>
+    </details>
   <% } %>
 </section>
 
-<% if (archived.length > 0) { %>
-  <section class="card">
-    <h2>Archived</h2>
-    <ul class="list">
-      <% for (const project of archived) { %>
-        <li class="list-row">
-          <a class="list-title" href="/projects/<%= project.id %>"><%= project.name %></a>
-          <form method="post" action="/projects/<%= project.id %>/restore">
-            <button class="button button-secondary" type="submit">Restore</button>
-          </form>
-        </li>
-      <% } %>
-    </ul>
-  </section>
-<% } %>
-
-<section class="card">
-  <h2>New project</h2>
-  <form class="form" method="post" action="/projects">
-    <label class="field">
-      <span>Name</span>
-      <input type="text" name="name" required maxlength="<%= limits.title %>">
-    </label>
-    <label class="field">
-      <span>Description <small>(optional)</small></span>
-      <textarea name="description" maxlength="<%= limits.text %>"></textarea>
-    </label>
-    <div><button class="button" type="submit">Create project</button></div>
-  </form>
-</section>
+<%# Our own file from public/. The CSP does not allow scripts written inside the page. %>
+<script src="/refresh.js" defer></script>
 
 <%- include('partials/foot') %>

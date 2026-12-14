@@ -39,9 +39,9 @@ page works it out from the step results of the latest run of each test case.
 
 | | Feature | Where in the app |
 | --- | --- | --- |
-| FR-01 | Create a project | Projects page |
+| FR-01 | Create a project | Start page → New project |
 | FR-02 | Edit a project | Project page → Project settings |
-| FR-03 | Archive and restore a project | Project settings; "Archived" list on the Projects page |
+| FR-03 | Archive and restore a project | Project settings; folded "Archived" list on the start page |
 | FR-04 | Epics with a priority: create, edit, delete | Epics tab (ordered high → medium → low) |
 | FR-05 | Create a requirement under an epic, with acceptance criteria | Epics tab → Add requirement |
 | FR-06 | Edit a requirement | Requirement page → Edit requirement |
@@ -61,8 +61,15 @@ page works it out from the step results of the latest run of each test case.
 | FR-20 | Test result derived from its steps | Run page, test lists |
 | FR-21 | Requirement status derived from its tests | Everywhere a requirement is shown |
 | FR-22 | Sprint board with one column per status | Sprint page |
-| FR-23 | The board updates itself every 5 seconds | Sprint page (`public/board.js`) |
+| FR-23 | The board updates itself every 5 seconds | Sprint page (`public/refresh.js`) |
+| FR-25 | Start page: every project with the status of its requirements, updated every 5 seconds | Start page (`public/refresh.js`) |
 | FR-24 | History of test runs | Test case page → Runs |
+
+## Design
+
+- The start page is the project list: the app name, one sentence about its purpose, and one row per project. Each row has a bar with one block per requirement, in the colour of its status, so the state of a project is visible before opening it.
+- The interface is black and white. The only colours are the four statuses (verified, failed, waiting for tests, no tests), so a colour always means a test result.
+- Fonts: IBM Plex Sans for text and IBM Plex Mono for the app name, numbers and labels. The font files are in `public/fonts` (SIL Open Font License, the licence texts are next to them) because the Content-Security-Policy allows no outside address.
 
 ## Tech stack
 
@@ -87,7 +94,7 @@ src/routes/          one file per area: projects, requirements, test-cases, runs
 src/demo-data.js     the demo project created by `npm run seed`
 scripts/seed.js      command-line entry of `npm run seed`
 views/               EJS templates (views/partials: shared pieces)
-public/              style.css and board.js, the only script that runs in the browser
+public/              style.css, the fonts and refresh.js, the only script that runs in the browser
 test/                unit and route tests; no database needed
 ```
 
@@ -143,7 +150,7 @@ the Dockerfile; `.env` is ignored by git and only `.env.example` is committed.
 | --- | --- | --- |
 | `PORT` | `8080` | Port the app listens on |
 | `DATABASE_URL` | none | PostgreSQL connection string. On VibeHub it is injected by the linked PostgreSQL component |
-| `APP_VERSION` | version in `package.json` | Shown on the overview page |
+| `APP_VERSION` | version in `package.json` | Shown at the bottom of every page |
 | `POSTGRES_PASSWORD` | none | Local only: password of the database container in `compose.yaml` |
 
 ## Tests and checks

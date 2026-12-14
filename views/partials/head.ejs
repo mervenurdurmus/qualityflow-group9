@@ -7,16 +7,13 @@
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <div class="shell">
-    <aside class="sidebar">
-      <a class="brand" href="/">
-        <span class="brand-mark" aria-hidden="true"></span>
-        QualityFlow
-      </a>
-      <nav class="nav" aria-label="Main">
-        <a class="nav-link" href="/">Overview</a>
-        <a class="nav-link" href="/projects">Projects</a>
-      </nav>
-      <p class="sidebar-foot">CENG413 · Group 9</p>
-    </aside>
+  <div class="page">
+    <%# Every page has the app name at the top left as the way back to the
+        project list. The start page passes hero: true and shows the name
+        large in the middle instead. %>
+    <% if (!locals.hero) { %>
+      <header class="topbar">
+        <a class="wordmark" href="/projects"><%- include('wordmark') %></a>
+      </header>
+    <% } %>
     <main class="content">

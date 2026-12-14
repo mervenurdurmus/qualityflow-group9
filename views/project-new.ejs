@@ -1,0 +1,30 @@
+<%- include('partials/head', { title }) %>
+
+<header class="page-head">
+  <p class="breadcrumb"><a href="/projects">Projects</a> /</p>
+  <p class="eyebrow">Manager / PM</p>
+  <h1>New project</h1>
+  <p class="lead">A project holds the epics, requirements, sprints and tests of one product.</p>
+</header>
+
+<%- include('partials/error', { error }) %>
+
+<section class="card">
+  <%# After a rejected form the fields keep what was typed (values). %>
+  <form class="form" method="post" action="/projects">
+    <label class="field">
+      <span>Name</span>
+      <input type="text" name="name" value="<%= values.name %>" required maxlength="<%= limits.title %>">
+    </label>
+    <label class="field">
+      <span>Description <small>(optional)</small></span>
+      <textarea name="description" maxlength="<%= limits.text %>"><%= values.description %></textarea>
+    </label>
+    <div class="actions">
+      <button class="button" type="submit">Create project</button>
+      <a class="button button-secondary" href="/projects">Cancel</a>
+    </div>
+  </form>
+</section>
+
+<%- include('partials/foot') %>

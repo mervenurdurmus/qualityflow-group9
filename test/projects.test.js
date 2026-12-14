@@ -19,12 +19,89 @@ async function storeWithEpic() {
   return store;
 }
 
-// ---------- FR-01: create project ----------
+// ---------- Start page ----------
 
-test('projects page says so when there are no projects', async () => {
+test('the start page shows the app name, its purpose and the way to a new project', async () => {
   const r = await request(createApp(db, fakeStore())).get('/projects');
   assert.equal(r.status, 200);
+  assert.match(r.text, /<h1 class="wordmark wordmark-hero">\s*QualityFlow/);
+  assert.match(r.text, /Requirements, sprints and tests in one traceable flow\./);
+  assert.match(r.text, /<a class="button" href="\/projects\/new">New project<\/a>/);
   assert.match(r.text, /No projects yet/);
+  // The name is large in the middle here, so the small one at the top is left out.
+  assert.doesNotMatch(r.text, /class="topbar"/);
+});
+
+// Project 1 > epic 2 > requirement 3 ("Log in with e-mail") and requirement 4
+// ("Reset password"). Test case 5 with one step covers requirement 3 only.
+async function storeWithOneTest() {
+  const store = fakeStore();
+  const projectId = await store.createProject({ name: 'Mobile banking', description: 'New app' });
+  const epicId = await store.createEpic(projectId, { title: 'Login', description: '', priority: 'high' });
+  const first = await store.createRequirement(epicId, { title: 'Log in with e-mail', description: '', acceptance_criteria: 'x' });
+  await store.createRequirement(epicId, { title: 'Reset password', description: '', acceptance_criteria: 'x' });
+  const testCaseId = await store.createTestCase(projectId, { title: 'Valid login', description: '' });
+  await store.addStep(testCaseId, { action: 'Press Log in', expected: '' });
+  await store.setTestCaseRequirements(testCaseId, [first]);
+  return store;
+}
+
+// The status blocks of the bars in a piece of HTML, e.g. ['waiting', 'no_tests'].
+const barBlocks = (html) => [...html.matchAll(/class="seg seg-([a-z_]+)" title=/g)].map((match) => match[1]);
+
+test('each project row counts its requirements and draws one block per requirement', async () => {
+  const store = await storeWithOneTest();
+  const r = await request(createApp(db, store)).get('/projects');
+
+  assert.match(r.text, /Mobile banking/);
+  assert.match(r.text, /2 requirements/);
+  // Requirement 3 has a test that was never run, requirement 4 has no test.
+  assert.deepEqual(barBlocks(r.text), ['waiting', 'no_tests']);
+  assert.match(r.text, /1 waiting for tests · 1 no tests/);
+});
+
+test('the list address returns only the list, and follows the test runs', async () => {
+  const store = await storeWithOneTest();
+  const app = createApp(db, store);
+
+  const before = await request(app).get('/projects/list');
+  assert.equal(before.status, 200);
+  assert.doesNotMatch(before.text, /<html|<body|wordmark/); // a fragment, not a page
+  assert.deepEqual(barBlocks(before.text), ['waiting', 'no_tests']);
+
+  // Somebody runs the test and passes its only step; the next refresh shows it.
+  const runId = await store.startRun(5);
+  const [step] = await store.listStepResults(runId);
+  await store.setStepResult(runId, step.id, { result: 'pass', note: '' });
+
+  const after = await request(app).get('/projects/list');
+  assert.deepEqual(barBlocks(after.text), ['verified', 'no_tests']);
+  assert.match(after.text, /1 verified · 1 no tests/);
+});
+
+test('a project without requirements shows an empty bar', async () => {
+  const store = fakeStore();
+  await store.createProject({ name: 'Empty project', description: '' });
+
+  const r = await request(createApp(db, store)).get('/projects/list');
+  assert.match(r.text, /0 requirements/);
+  assert.match(r.text, /class="bar bar-empty"/);
+  assert.deepEqual(barBlocks(r.text), []);
+});
+
+test('the start page loads the refresh script and tells it where the list is', async () => {
+  const page = (await request(createApp(db, fakeStore())).get('/projects')).text;
+  assert.match(page, /data-refresh-url="\/projects\/list"/);
+  assert.match(page, /<script src="\/refresh\.js" defer><\/script>/);
+});
+
+// ---------- FR-01: create project ----------
+
+test('the new project page shows an empty form', async () => {
+  const r = await request(createApp(db, fakeStore())).get('/projects/new');
+  assert.equal(r.status, 200);
+  assert.match(r.text, /<form class="form" method="post" action="\/projects">/);
+  assert.match(r.text, /name="name" value=""/);
 });
 
 test('creating a project saves it and redirects to its page', async () => {
@@ -47,6 +124,13 @@ test('a project without a name is rejected and nothing is saved', async () => {
   assert.equal(r.status, 400);
   assert.match(r.text, /Name is required\./);
   assert.equal(store.projects.length, 0);
+});
+
+test('a rejected project form keeps what was typed', async () => {
+  const r = await postForm(createApp(db, fakeStore()), '/projects', { name: '', description: 'Keep this text' });
+
+  assert.equal(r.status, 400);
+  assert.match(r.text, />Keep this text<\/textarea>/);
 });
 
 test('text typed by a user is shown as text, never as HTML', async () => {

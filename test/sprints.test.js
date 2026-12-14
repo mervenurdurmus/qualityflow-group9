@@ -240,13 +240,13 @@ test('the sprint page loads the refresh script and tells it where the board is',
   const app = createApp(db, store);
 
   const page = (await request(app).get('/sprints/7')).text;
-  assert.match(page, /data-board-url="\/sprints\/7\/board"/);
-  assert.match(page, /<script src="\/board\.js" defer><\/script>/);
+  assert.match(page, /data-refresh-url="\/sprints\/7\/board"/);
+  assert.match(page, /<script src="\/refresh\.js" defer><\/script>/);
 
-  const script = await request(app).get('/board.js');
+  const script = await request(app).get('/refresh.js');
   assert.equal(script.status, 200);
   assert.match(script.headers['content-type'], /javascript/);
-  assert.match(script.text, /setInterval\(refreshBoard, REFRESH_MS\)/);
+  assert.match(script.text, /setInterval\(refresh, REFRESH_MS\)/);
 });
 
 test('the board address returns only the board, with the current columns', async () => {
@@ -256,7 +256,7 @@ test('the board address returns only the board, with the current columns', async
 
   const before = await request(app).get('/sprints/7/board');
   assert.equal(before.status, 200);
-  assert.doesNotMatch(before.text, /<html|<body|sidebar/); // a fragment, not a page
+  assert.doesNotMatch(before.text, /<html|<body|topbar/); // a fragment, not a page
   assert.deepEqual(readBoard(before.text)['Waiting for tests'], ['Log in with e-mail']);
 
   // Somebody records a result; the next refresh shows the new column.
