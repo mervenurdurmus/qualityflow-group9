@@ -352,6 +352,9 @@ input[type="date"] {
 }
 .link-button:hover { color: var(--failed); }
 
+/* The numbered "How to use it" list on the overview page. */
+.how-to { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+
 /* A quieter button for secondary actions (copy, archive, restore, clear). */
 .button-secondary { background: #ffffff; color: var(--brand); border: 1px solid var(--line); }
 .button-secondary:hover { background: var(--bg); }

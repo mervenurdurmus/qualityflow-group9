@@ -49,6 +49,7 @@ test('home page renders and shows the database as connected', async () => {
   assert.match(r.headers['content-type'], /text\/html/);
   assert.match(r.text, /QualityFlow/);
   assert.match(r.text, /Connected/);
+  assert.match(r.text, /<a class="button" href="\/projects">Open projects<\/a>/);
 });
 
 test('home page still renders when the database is down', async () => {
