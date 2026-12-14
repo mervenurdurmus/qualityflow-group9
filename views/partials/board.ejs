@@ -1,6 +1,3 @@
-<%# The sprint board: one column per requirement status (FR-22).
-    Used twice: inside the sprint page, and on its own by GET /sprints/:id/board,
-    which public/refresh.js fetches to refresh the page (FR-23). %>
 <div class="board-columns">
   <% for (const column of columns) { %>
     <div class="board-column">
@@ -22,4 +19,3 @@
     </div>
   <% } %>
 </div>
-<p class="refresh-note">Updated <%= formatClock(updatedAt) %> · refreshes every 5 seconds</p>

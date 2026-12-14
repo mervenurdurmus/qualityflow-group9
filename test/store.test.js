@@ -2,8 +2,6 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const createStore = require('../src/store');
 
-// A fake of src/db.js: records every query and answers with the given rows.
-// These tests need no PostgreSQL; they check what the store sends to it.
 function fakeDb(rows = []) {
   const queries = [];
   return {
@@ -95,8 +93,6 @@ test('getRequirement and getEpic look up by id', async () => {
   assert.deepEqual(db.queries.map((q) => q.params), [[11], [12]]);
 });
 
-// ---------- Test cases, steps and links ----------
-
 test('createTestCase stores the test case under its project', async () => {
   const db = fakeDb([{ id: 6 }]);
   const id = await createStore(db).createTestCase(2, { title: 'Valid login', description: '' });
@@ -133,7 +129,6 @@ test('setTestCaseRequirements removes the unticked links, then adds the missing 
   assert.equal(db.queries.length, 2);
   assert.match(db.queries[0].sql, /DELETE FROM test_case_requirements/);
   assert.match(db.queries[1].sql, /INSERT INTO test_case_requirements/);
-  // Only requirements of the test case's own project can be linked.
   assert.match(db.queries[1].sql, /JOIN epics e ON e\.project_id = t\.project_id/);
   assert.deepEqual(db.queries.map((q) => q.params), [[6, [3, 4]], [6, [3, 4]]]);
 });
@@ -148,8 +143,6 @@ test('test case lookups ask for the given id', async () => {
   assert.deepEqual(db.queries.map((q) => q.params), [[6], [2], [3]]);
 });
 
-// ---------- Test runs ----------
-
 test('startRun creates the run and copies the steps of the test case into it', async () => {
   const db = fakeDb([{ id: 8 }]);
   const runId = await createStore(db).startRun(6);
@@ -158,7 +151,7 @@ test('startRun creates the run and copies the steps of the test case into it', a
   assert.match(db.queries[0].sql, /INSERT INTO test_runs/);
   assert.deepEqual(db.queries[0].params, [6]);
   assert.match(db.queries[1].sql, /INSERT INTO step_results[\s\S]*FROM test_steps/);
-  assert.deepEqual(db.queries[1].params, [8, 6]); // into run 8, from test case 6
+  assert.deepEqual(db.queries[1].params, [8, 6]);
 });
 
 test('setStepResult only touches a step of the given run', async () => {
@@ -193,10 +186,8 @@ test('run lookups ask for the given id', async () => {
   assert.deepEqual(await store.listRunStepResults(6), []);
   assert.deepEqual(await store.listLinks(2), []);
   assert.deepEqual(db.queries.map((q) => q.params), [[8], [8], [6], [6], [2]]);
-  assert.match(db.queries[2].sql, /ORDER BY id DESC/); // newest run first
+  assert.match(db.queries[2].sql, /ORDER BY id DESC/);
 });
-
-// ---------- Sprints ----------
 
 test('createSprint stores the sprint under its project, dates may be empty', async () => {
   const db = fakeDb([{ id: 4 }]);
@@ -244,8 +235,6 @@ test('removeSprintRequirement deletes the link, not the requirement', async () =
   assert.match(db.queries[0].sql, /DELETE FROM sprint_requirements WHERE sprint_id = \$1 AND requirement_id = \$2/);
   assert.deepEqual(db.queries.map((q) => q.params), [[4, 3], [4]]);
 });
-
-// ---------- Editing, archiving, deleting, copying, reordering ----------
 
 test('update functions change only the row with the given id', async () => {
   const db = fakeDb([]);

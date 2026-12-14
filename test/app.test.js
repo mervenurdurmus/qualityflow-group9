@@ -3,8 +3,6 @@ const assert = require('node:assert/strict');
 const request = require('supertest');
 const createApp = require('../app');
 
-// Stand-ins for src/db.js so these tests need no PostgreSQL server
-// (same idea as FakeRedis in HW-3).
 const readyDb = { ping: async () => {} };
 const downDb = {
   ping: async () => {
@@ -31,8 +29,6 @@ test('readyz is 503 when the database is down', async () => {
 });
 
 test('health endpoints are registered before the middleware', async () => {
-  // The security-header middleware runs for pages but not for the probes,
-  // which proves /healthz and /readyz are answered before any middleware.
   const app = createApp(readyDb);
   const page = await request(app).get('/');
   assert.ok(page.headers['content-security-policy']);
@@ -78,9 +74,7 @@ test('unknown path gives a 404 page with the app name and the version', async ()
 });
 
 test('an unexpected error gives a generic 500 page without details', async (t) => {
-  t.mock.method(console, 'error', () => {}); // keep the test output clean
-  // The store fails in a way the route does not expect, so the error reaches
-  // the error handler.
+  t.mock.method(console, 'error', () => {});
   const brokenStore = {
     listProjects: async () => {
       throw new Error('secret internal detail');

@@ -1,26 +1,20 @@
-// A store that keeps everything in arrays instead of PostgreSQL. It has the
-// same functions as src/store.js, so the routes cannot tell the difference and
-// the route tests need no database.
-//
-// Not a test file itself: `npm test` only runs files ending in .test.js.
 function fakeStore() {
   const projects = [];
   const epics = [];
   const requirements = [];
   const testCases = [];
   const steps = [];
-  const links = []; // { test_case_id, requirement_id }
+  const links = [];
   const runs = [];
   const stepResults = [];
   const sprints = [];
-  const sprintRequirements = []; // { sprint_id, requirement_id }
+  const sprintRequirements = [];
   let nextId = 1;
 
   const epicOf = (requirement) => epics.find((e) => e.id === requirement.epic_id);
   const inProject = (requirement, projectId) => epicOf(requirement).project_id === projectId;
 
   return {
-    // The arrays are exposed so a test can look at what was saved.
     projects,
     epics,
     requirements,
@@ -58,8 +52,6 @@ function fakeStore() {
     updateEpic: async (id, values) => {
       Object.assign(epics.find((e) => e.id === id), values);
     },
-    // Like ON DELETE CASCADE: the epic's requirements go with it, and so do
-    // their links to test cases and sprints.
     deleteEpic: async (id) => {
       const gone = requirements.filter((r) => r.epic_id === id).map((r) => r.id);
       const keep = (list, test) => {
@@ -146,8 +138,6 @@ function fakeStore() {
 
     listLinkedRequirementIds: async (testCaseId) =>
       links.filter((l) => l.test_case_id === testCaseId).map((l) => l.requirement_id),
-    // Like the real store: replaces the links, ignoring requirements that do
-    // not belong to the test case's project.
     setTestCaseRequirements: async (testCaseId, requirementIds) => {
       const testCase = testCases.find((t) => t.id === testCaseId);
       const allowed = requirements
@@ -165,7 +155,6 @@ function fakeStore() {
     listLinks: async (projectId) =>
       links.filter((l) => testCases.find((t) => t.id === l.test_case_id).project_id === projectId),
 
-    // Like the real store: the run gets its own copy of the steps.
     startRun: async (testCaseId) => {
       const id = nextId++;
       runs.push({ id, test_case_id: testCaseId, started_at: new Date('2026-12-14T10:00:00Z') });
@@ -202,7 +191,6 @@ function fakeStore() {
       runs.filter((r) => r.test_case_id === testCaseId).toSorted((a, b) => b.id - a.id),
     listRunStepResults: async (testCaseId) =>
       stepResults.filter((s) => runs.find((r) => r.id === s.run_id).test_case_id === testCaseId),
-    // Step results of the latest run (highest id) of every test case of the project.
     listLatestStepResults: async (projectId) => {
       const rows = [];
       for (const testCase of testCases.filter((t) => t.project_id === projectId)) {
@@ -243,8 +231,6 @@ function fakeStore() {
         .filter((sr) => sr.sprint_id === sprintId)
         .map((sr) => requirements.find((r) => r.id === sr.requirement_id))
         .map((r) => ({ id: r.id, title: r.title, epic_title: epicOf(r).title })),
-    // Like the real store: only a requirement of the sprint's own project,
-    // and adding it twice changes nothing.
     addSprintRequirement: async (sprintId, requirementId) => {
       const sprint = sprints.find((s) => s.id === sprintId);
       const requirement = requirements.find((r) => r.id === requirementId);

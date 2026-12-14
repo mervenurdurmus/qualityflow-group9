@@ -1,11 +1,3 @@
-// Running a test case step by step.
-//
-//   POST /tests/:testCaseId/runs              start a run                        (FR-18)
-//   GET  /runs/:runId                         the run: every step with its result
-//   POST /runs/:runId/steps/:stepResultId     record pass or fail for one step   (FR-19)
-//
-// The result of the run is never saved. It is worked out from the step results
-// by testResult() in src/status.js every time the page is shown (FR-20).
 const express = require('express');
 const { toId, readStepResultForm } = require('../forms');
 const { testResult } = require('../status');
@@ -20,8 +12,6 @@ function runRoutes(store) {
       return next();
     }
 
-    // A run of nothing could never pass or fail. The page hides the button in
-    // this case; this check is for requests that do not come from the page.
     const steps = await store.listSteps(testCase.id);
     if (steps.length === 0) {
       return res.status(400).render('error', {
@@ -36,7 +26,7 @@ function runRoutes(store) {
 
   async function renderRun(res, run, { status = 200, error = null } = {}) {
     const steps = await store.listStepResults(run.id);
-    const results = steps.map((step) => step.result); // 'pass', 'fail' or null
+    const results = steps.map((step) => step.result);
 
     res.status(status).render('run', {
       title: `Run #${run.id}`,
@@ -72,9 +62,8 @@ function runRoutes(store) {
 
     const saved = await store.setStepResult(run.id, stepResultId, values);
     if (!saved) {
-      return next(); // that step is not part of this run
+      return next();
     }
-    // "#step-12" scrolls back to the step that was just answered.
     res.redirect(303, `/runs/${run.id}#step-${stepResultId}`);
   });
 

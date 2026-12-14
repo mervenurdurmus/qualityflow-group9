@@ -1,24 +1,18 @@
-# Version control
 .git
 .gitignore
 .github
 
-# Secrets and local config must never enter the image
 .env*
 .local.env
 
-# Installed fresh inside the image by npm ci
 node_modules
 npm-debug.log*
 coverage
 
-# VibeHub reference samples are for reading only, never part of the image
 .vibehub/samples/
 
-# Docs are not needed to run the app
 *.md
 
-# Docker files themselves
 Dockerfile
 .dockerignore
 compose.yaml

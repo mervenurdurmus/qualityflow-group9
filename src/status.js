@@ -1,20 +1,3 @@
-// Core rules of QualityFlow, written as pure functions: they take plain values
-// and return plain values, with no database and no HTTP. That makes them easy
-// to test (test/status.test.js) and easy to explain.
-//
-// Nothing here is stored. Statuses are worked out from the step results every
-// time a page is shown, so the board can never disagree with the test runs.
-//
-//   step results  ->  test result  ->  requirement status
-
-// ---------- Test result ----------
-
-// stepResults: one entry per step of a run: 'pass', 'fail' or null (not executed yet).
-//
-//   any step failed            -> 'fail'
-//   every step passed          -> 'pass'
-//   otherwise (steps left, or
-//   the test was never run)    -> 'not_run'
 function testResult(stepResults) {
   if (stepResults.includes('fail')) {
     return 'fail';
@@ -25,14 +8,6 @@ function testResult(stepResults) {
   return 'not_run';
 }
 
-// ---------- Requirement status ----------
-
-// testResults: the result of every test case linked to the requirement.
-//
-//   no linked tests            -> 'no_tests'
-//   any test failed            -> 'failed'
-//   every test passed          -> 'verified'
-//   otherwise (a test not run) -> 'waiting'
 function requirementStatus(testResults) {
   if (testResults.length === 0) {
     return 'no_tests';
@@ -46,7 +21,6 @@ function requirementStatus(testResults) {
   return 'waiting';
 }
 
-// Board columns, left to right. label is shown to the user, badge is the CSS class.
 const REQUIREMENT_STATUSES = [
   { key: 'no_tests', label: 'No tests', badge: 'badge-none' },
   { key: 'waiting', label: 'Waiting for tests', badge: 'badge-waiting' },
@@ -60,14 +34,7 @@ const TEST_RESULTS = [
   { key: 'pass', label: 'Passed', badge: 'badge-verified' },
 ];
 
-// ---------- From database rows to statuses ----------
-
-// rows: the step results of the latest run of every test case, one row per
-// step: { test_case_id, result }. A test case that was never run has no rows.
-// Returns a Map: test case id -> 'pass' | 'fail' | 'not_run'. Test cases
-// without rows are not in the map; resultOf() below treats them as 'not_run'.
 function testResultsByTestCase(rows) {
-  // First collect the step results of each test case...
   const stepsByTestCase = new Map();
   for (const row of rows) {
     const steps = stepsByTestCase.get(row.test_case_id) ?? [];
@@ -75,7 +42,6 @@ function testResultsByTestCase(rows) {
     stepsByTestCase.set(row.test_case_id, steps);
   }
 
-  // ...then turn each list into one result.
   const results = new Map();
   for (const [testCaseId, steps] of stepsByTestCase) {
     results.set(testCaseId, testResult(steps));
@@ -87,9 +53,6 @@ function resultOf(testResults, testCaseId) {
   return testResults.get(testCaseId) ?? testResult([]);
 }
 
-// links: one per (requirement, test case) pair: { requirement_id, test_case_id }.
-// Returns a Map: requirement id -> status. A requirement with no links is not
-// in the map; statusOf() below treats it as 'no_tests'.
 function statusByRequirement(links, testResults) {
   const resultsByRequirement = new Map();
   for (const link of links) {
@@ -109,7 +72,6 @@ function statusOf(statuses, requirementId) {
   return statuses.get(requirementId) ?? requirementStatus([]);
 }
 
-// Label and badge colour for a status / result key, used by the templates.
 function requirementStatusInfo(key) {
   return REQUIREMENT_STATUSES.find((status) => status.key === key);
 }
@@ -118,11 +80,6 @@ function testResultInfo(key) {
   return TEST_RESULTS.find((result) => result.key === key);
 }
 
-// ---------- Filtering the requirement list (FR-07) ----------
-
-// requirements: rows that already have .epic_id, .status and .sprint_ids.
-// filters: { epicId, status, sprintId }; a filter that is null is not applied.
-// A requirement is kept only when it matches every filter that is set.
 function filterRequirements(requirements, { epicId, status, sprintId }) {
   return requirements.filter(
     (requirement) =>
@@ -132,8 +89,6 @@ function filterRequirements(requirements, { epicId, status, sprintId }) {
   );
 }
 
-// Groups requirements into the board columns.
-// requirements: rows that already have a .status field.
 function boardColumns(requirements) {
   return REQUIREMENT_STATUSES.map((column) => ({
     ...column,
@@ -141,10 +96,6 @@ function boardColumns(requirements) {
   }));
 }
 
-// ---------- Sprint state ----------
-
-// A sprint only moves forward: planned -> active -> closed.
-// Returns the next state, or null when the sprint is already closed.
 function nextSprintState(state) {
   if (state === 'planned') {
     return 'active';
@@ -155,11 +106,6 @@ function nextSprintState(state) {
   return null;
 }
 
-// ---------- Test steps ----------
-
-// Moves the step with the given id one place up or down and returns the ids
-// in their new order. The list is returned unchanged when the step is already
-// first (up) or last (down), or when the id is unknown.
 function moveStep(stepIds, stepId, direction) {
   const from = stepIds.indexOf(stepId);
   const to = direction === 'up' ? from - 1 : from + 1;

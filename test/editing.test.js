@@ -1,5 +1,3 @@
-// Editing, archiving, deleting, filtering, copying and reordering:
-// FR-02, FR-03, FR-04, FR-06, FR-07, FR-11, FR-12, FR-13.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const request = require('supertest');
@@ -8,16 +6,10 @@ const fakeStore = require('./helpers/fake-store');
 
 const db = { ping: async () => {} };
 
-// Sends a form the way a browser does.
 function postForm(app, path, fields) {
   return request(app).post(path).type('form').send(fields);
 }
 
-// Project 1
-//   epic 2 "Login" (high):     requirement 4 "Log in with e-mail", requirement 5 "Reset password"
-//   epic 3 "Transfers" (low):  requirement 6 "Send money"
-// Test case 7 "Valid login" with steps 8, 9, 10, covering requirement 4.
-// Sprint 11 contains requirements 4 and 6.
 async function fullStore() {
   const store = fakeStore();
   const projectId = await store.createProject({ name: 'Mobile banking', description: 'Old description' });
@@ -37,10 +29,7 @@ async function fullStore() {
   return store;
 }
 
-// Step actions of test case 7, in their current order.
 const stepOrder = async (store) => (await store.listSteps(7)).map((step) => `${step.position}. ${step.action}`);
-
-// ---------- FR-02: edit project ----------
 
 test('editing a project changes its name and description', async () => {
   const store = await fullStore();
@@ -67,12 +56,9 @@ test('editing a project with an empty name is rejected and nothing changes', asy
   assert.equal(store.projects[0].name, 'Mobile banking');
 });
 
-// ---------- FR-03: archive project ----------
-
 test('archiving hides the project from the list; restoring brings it back', async () => {
   const store = await fullStore();
   const app = createApp(db, store);
-  // The part of the start page above the folded "Archived" section.
   const activeList = async () => (await request(app).get('/projects')).text.split('<details class="archived">')[0];
 
   assert.match(await activeList(), /Mobile banking/);
@@ -83,7 +69,6 @@ test('archiving hides the project from the list; restoring brings it back', asyn
   assert.equal(store.projects[0].archived, true);
   assert.doesNotMatch(await activeList(), /Mobile banking/);
 
-  // Still listed under "Archived", still reachable, and marked as archived.
   const list = (await request(app).get('/projects')).text;
   assert.match(list, /<summary>Archived \(1\)<\/summary>/);
   assert.match(list.split('<details class="archived">')[1], /Mobile banking/);
@@ -105,8 +90,6 @@ test('archiving deletes nothing', async () => {
   assert.equal(store.testCases.length, 1);
 });
 
-// ---------- FR-04: edit and delete epics ----------
-
 test('editing an epic changes its fields, and its priority changes its place', async () => {
   const store = await fullStore();
   const app = createApp(db, store);
@@ -119,7 +102,6 @@ test('editing an epic changes its fields, and its priority changes its place', a
   assert.deepEqual(store.epics[1], { id: 3, project_id: 1, title: 'Money transfers', description: 'Send and receive', priority: 'low' });
   assert.equal(await order(), 'Login first');
 
-  // Make Login low and Money transfers high: the order on the page flips.
   await postForm(app, '/epics/2/edit', { title: 'Login', priority: 'low' });
   const r = await postForm(app, '/epics/3/edit', { title: 'Money transfers', priority: 'high' });
   assert.equal(r.status, 303);
@@ -144,14 +126,11 @@ test('deleting an epic removes it together with its requirements', async () => {
   assert.deepEqual(store.epics.map((e) => e.title), ['Transfers']);
   assert.deepEqual(store.requirements.map((req) => req.title), ['Send money']);
 
-  // What pointed at the deleted requirements is gone too; the rest is intact.
   assert.deepEqual(store.links, []);
   assert.deepEqual(store.sprintRequirements, [{ sprint_id: 11, requirement_id: 6 }]);
   assert.equal((await request(app).get('/requirements/4')).status, 404);
   assert.equal((await request(app).get('/projects/1')).status, 200);
 });
-
-// ---------- FR-06: edit requirement ----------
 
 test('editing a requirement changes its title, description and criteria', async () => {
   const store = await fullStore();
@@ -179,9 +158,6 @@ test('editing a requirement without criteria is rejected and nothing changes', a
   assert.equal(store.requirements[0].acceptance_criteria, 'Old criteria');
 });
 
-// ---------- FR-07: filter requirements ----------
-
-// Titles in the table of the requirements page for the given query string.
 async function filtered(app, query) {
   const page = (await request(app).get(`/projects/1/requirements${query}`)).text;
   return [...page.matchAll(/<td><a class="list-title" href="\/requirements\/\d+">([^<]+)</g)].map((m) => m[1]);
@@ -195,7 +171,7 @@ test('without filters the list shows every requirement of the project', async ()
 test('requirements can be filtered by epic, by status and by sprint', async () => {
   const app = createApp(db, await fullStore());
   assert.deepEqual(await filtered(app, '?epic=2'), ['Log in with e-mail', 'Reset password']);
-  assert.deepEqual(await filtered(app, '?status=waiting'), ['Log in with e-mail']); // has a test, never run
+  assert.deepEqual(await filtered(app, '?status=waiting'), ['Log in with e-mail']);
   assert.deepEqual(await filtered(app, '?status=no_tests'), ['Reset password', 'Send money']);
   assert.deepEqual(await filtered(app, '?sprint=11'), ['Log in with e-mail', 'Send money']);
 });
@@ -227,8 +203,6 @@ test('invalid filter values are ignored', async () => {
   assert.equal((await request(app).get('/projects/99/requirements')).status, 404);
 });
 
-// ---------- FR-12: edit test case ----------
-
 test('editing a test case changes its title and description', async () => {
   const store = await fullStore();
   const r = await postForm(createApp(db, store), '/tests/7/edit', { title: 'Valid login (e-mail)', description: 'Happy path' });
@@ -244,12 +218,10 @@ test('editing a test case without a title is rejected and nothing changes', asyn
   assert.equal(store.testCases[0].title, 'Valid login');
 });
 
-// ---------- FR-13: copy test case ----------
-
 test('copying a test case copies its steps and its requirement links, not its runs', async () => {
   const store = await fullStore();
   const app = createApp(db, store);
-  await request(app).post('/tests/7/runs'); // the original has one run
+  await request(app).post('/tests/7/runs');
 
   const r = await request(app).post('/tests/7/copy');
   assert.equal(r.status, 303);
@@ -260,7 +232,7 @@ test('copying a test case copies its steps and its requirement links, not its ru
   assert.match(copy, /<h1>Copy of Valid login<\/h1>/);
   assert.deepEqual((await store.listSteps(copyId)).map((s) => s.action), ['Open the app', 'Type the password', 'Press Log in']);
   assert.deepEqual(await store.listLinkedRequirementIds(copyId), [4]);
-  assert.doesNotMatch(copy, /Run #/); // never run
+  assert.doesNotMatch(copy, /Run #/);
 });
 
 test('the copy is independent: changing it leaves the original alone', async () => {
@@ -274,8 +246,6 @@ test('the copy is independent: changing it leaves the original alone', async () 
   assert.equal((await store.listSteps(7)).length, 3);
   assert.deepEqual(await store.listLinkedRequirementIds(7), [4]);
 });
-
-// ---------- FR-11: reorder and delete steps ----------
 
 test('a step can be moved up and down', async () => {
   const store = await fullStore();
@@ -325,8 +295,6 @@ test('the page offers no "up" on the first step and no "down" on the last', asyn
   assert.match(page, /aria-label="Move step 3 down" disabled/);
   assert.doesNotMatch(page, /aria-label="Move step 2 (up|down)" disabled/);
 });
-
-// ---------- Not found ----------
 
 test('editing things that do not exist gives the 404 page', async () => {
   const app = createApp(db, await fullStore());

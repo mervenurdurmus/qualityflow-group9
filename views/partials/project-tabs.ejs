@@ -1,4 +1,3 @@
-<%# The four sections of a project. "active" is the name of the open one. %>
 <nav class="tabs" aria-label="Project sections">
   <a class="tab <%= active === 'epics' ? 'tab-active' : '' %>" href="/projects/<%= project.id %>">Epics</a>
   <a class="tab <%= active === 'requirements' ? 'tab-active' : '' %>" href="/projects/<%= project.id %>/requirements">Requirements</a>

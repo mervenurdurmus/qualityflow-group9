@@ -61,8 +61,8 @@ page works it out from the step results of the latest run of each test case.
 | FR-20 | Test result derived from its steps | Run page, test lists |
 | FR-21 | Requirement status derived from its tests | Everywhere a requirement is shown |
 | FR-22 | Sprint board with one column per status | Sprint page |
-| FR-23 | The board updates itself every 5 seconds | Sprint page (`public/refresh.js`) |
-| FR-25 | Start page: every project with the status of its requirements, updated every 5 seconds | Start page (`public/refresh.js`) |
+| FR-23 | The board updates itself without a reload | Sprint page (`public/refresh.js`) |
+| FR-25 | Start page: every project with the status of its requirements, kept up to date without a reload | Start page (`public/refresh.js`) |
 | FR-24 | History of test runs | Test case page → Runs |
 
 ## Design
@@ -207,7 +207,7 @@ start it → run the test → fail one step → the board shows the requirement 
 
 With the demo data: open the board of Sprint 1 in one window. In a second window open
 the test case "Password reset link", open its run (under Runs) and pass the two open
-steps. Within five seconds the card "Reset a forgotten password" moves from
+steps. The card "Reset a forgotten password" moves from
 **Waiting for tests** to **Verified** without a reload.
 
 ## Known limits

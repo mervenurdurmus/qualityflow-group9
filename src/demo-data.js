@@ -1,19 +1,5 @@
-// The demo project that `npm run seed` creates (see scripts/seed.js).
-//
-// It goes through the same store functions as the web pages, so the demo data
-// is saved by exactly the SQL the app itself uses. Nothing here writes a
-// status: the statuses on the board follow from the step results below.
-//
-// What the sprint board shows afterwards (Sprint 1):
-//   Verified           Log in with e-mail and password
-//   Failed             Lock the account after 5 wrong passwords
-//   Waiting for tests  Reset a forgotten password      (run started, not finished)
-//   Waiting for tests  Send money to a saved recipient (test never run)
-//   No tests           Daily transfer limit
 const DEMO_PROJECT_NAME = 'Mobile Banking App';
 
-// Creates one test case with its steps and its requirement links.
-// steps: a list of [action, expected result] pairs, in order.
 async function addTestCase(store, projectId, { title, description, covers, steps }) {
   const testCaseId = await store.createTestCase(projectId, { title, description });
   for (const [action, expected] of steps) {
@@ -23,9 +9,6 @@ async function addTestCase(store, projectId, { title, description, covers, steps
   return testCaseId;
 }
 
-// Starts a run and records one result per step, in step order.
-// results: 'pass' or 'fail' for each step; a shorter list leaves the last
-// steps open, which is how a run that is still in progress looks.
 async function addRun(store, testCaseId, results, failNote = '') {
   const runId = await store.startRun(testCaseId);
   const stepResults = await store.listStepResults(runId);
@@ -35,8 +18,6 @@ async function addRun(store, testCaseId, results, failNote = '') {
   }
 }
 
-// Creates the demo project and returns { projectId, created }.
-// Running it twice does not create a second copy: created is then false.
 async function createDemoProject(store) {
   const existing = (await store.listProjects()).find((project) => project.name === DEMO_PROJECT_NAME);
   if (existing) {
@@ -48,7 +29,6 @@ async function createDemoProject(store) {
     description: 'Demo data: a banking app with three epics, two sprints and tests in every state.',
   });
 
-  // ---------- Epics (Manager / PM) ----------
   const login = await store.createEpic(projectId, {
     title: 'Login and security',
     description: 'Customers reach their accounts safely.',
@@ -65,7 +45,6 @@ async function createDemoProject(store) {
     priority: 'low',
   });
 
-  // ---------- Requirements (Business analyst) ----------
   const logIn = await store.createRequirement(login, {
     title: 'Log in with e-mail and password',
     description: 'A registered customer opens the app and logs in.',
@@ -101,7 +80,6 @@ async function createDemoProject(store) {
     acceptance_criteria: '- A push notification with the amount arrives within 10 seconds.',
   });
 
-  // ---------- Test cases (QA analyst) ----------
   const validLogin = await addTestCase(store, projectId, {
     title: 'Valid login',
     description: 'The happy path.',
@@ -112,7 +90,6 @@ async function createDemoProject(store) {
       ['Press "Log in"', 'The home page opens with the account balance'],
     ],
   });
-  // One test case can cover more than one requirement (FR-10).
   const wrongPassword = await addTestCase(store, projectId, {
     title: 'Wrong password is rejected',
     description: '',
@@ -153,7 +130,6 @@ async function createDemoProject(store) {
     ],
   });
 
-  // ---------- Sprints (Manager / PM) ----------
   const sprint1 = await store.createSprint(projectId, {
     name: 'Sprint 1',
     goal: 'Customers can log in safely and make a first transfer.',
@@ -173,14 +149,11 @@ async function createDemoProject(store) {
   });
   await store.addSprintRequirement(sprint2, transferNotification);
 
-  // ---------- Test runs (QA analyst) ----------
-  // "Valid login" failed once and passed when it was run again: two rows in
-  // its history, and only the latest run counts for the status.
   await addRun(store, validLogin, ['pass', 'pass', 'fail'], 'The home page stayed blank.');
   await addRun(store, validLogin, ['pass', 'pass', 'pass']);
   await addRun(store, wrongPassword, ['pass', 'pass']);
   await addRun(store, accountLock, ['pass', 'fail'], 'Login worked although the account was locked.');
-  await addRun(store, resetLink, ['pass']); // in progress: two steps still open
+  await addRun(store, resetLink, ['pass']);
 
   return { projectId, created: true };
 }

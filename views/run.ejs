@@ -30,7 +30,6 @@
       <p><span class="muted">Expected:</span> <%= step.expected %></p>
     <% } %>
 
-    <%# Two submit buttons in one form: the browser sends the pressed one as "result". %>
     <form class="form" method="post" action="/runs/<%= run.id %>/steps/<%= step.id %>">
       <label class="field">
         <span>Note <small>(optional)</small></span>

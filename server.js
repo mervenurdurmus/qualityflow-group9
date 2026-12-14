@@ -25,8 +25,6 @@ function main() {
     console.log(`listening on 0.0.0.0:${PORT}`);
   });
 
-  // PostgreSQL may come up after the app (compose, Kubernetes). Instead of
-  // crashing, keep trying; /healthz is 200 meanwhile and /readyz is 503.
   async function migrateUntilReady() {
     while (!shuttingDown) {
       try {
@@ -43,9 +41,6 @@ function main() {
   }
   migrateUntilReady();
 
-  // Kubernetes (and `docker stop`) send SIGTERM first and kill the process
-  // later. Stop accepting new requests, let running ones finish, close the
-  // database pool, then exit. If that takes longer than 20 seconds, give up.
   function shutdown(signal) {
     if (shuttingDown) return;
     shuttingDown = true;
@@ -61,7 +56,6 @@ function main() {
       await db.close();
       process.exit(0);
     });
-    // Keep-alive connections with no request in flight would hold close() open.
     server.closeIdleConnections();
   }
 

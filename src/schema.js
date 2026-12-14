@@ -1,12 +1,3 @@
-// Database schema, applied at every startup by db.migrate().
-//
-// Every statement is idempotent (IF NOT EXISTS), so running it again on a
-// database that already has the tables changes nothing. Later schema changes
-// must be added the same way, e.g. ALTER TABLE ... ADD COLUMN IF NOT EXISTS.
-//
-// Traceability chain: project -> epic -> requirement -> test case -> step -> result.
-// Statuses (test passed/failed, requirement verified/failed/...) are NOT stored:
-// they are derived from step_results every time they are shown.
 module.exports = `
 CREATE TABLE IF NOT EXISTS projects (
   id          SERIAL PRIMARY KEY,
@@ -46,7 +37,6 @@ CREATE TABLE IF NOT EXISTS sprints (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- A requirement can be planned into a sprint (many-to-many).
 CREATE TABLE IF NOT EXISTS sprint_requirements (
   sprint_id      INTEGER NOT NULL REFERENCES sprints(id) ON DELETE CASCADE,
   requirement_id INTEGER NOT NULL REFERENCES requirements(id) ON DELETE CASCADE,
@@ -62,14 +52,12 @@ CREATE TABLE IF NOT EXISTS test_cases (
   updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- A test case can cover one or more requirements (many-to-many).
 CREATE TABLE IF NOT EXISTS test_case_requirements (
   test_case_id   INTEGER NOT NULL REFERENCES test_cases(id) ON DELETE CASCADE,
   requirement_id INTEGER NOT NULL REFERENCES requirements(id) ON DELETE CASCADE,
   PRIMARY KEY (test_case_id, requirement_id)
 );
 
--- "position" gives the steps their order inside a test case (1, 2, 3, ...).
 CREATE TABLE IF NOT EXISTS test_steps (
   id           SERIAL PRIMARY KEY,
   test_case_id INTEGER NOT NULL REFERENCES test_cases(id) ON DELETE CASCADE,
@@ -78,7 +66,6 @@ CREATE TABLE IF NOT EXISTS test_steps (
   expected     TEXT NOT NULL DEFAULT ''
 );
 
--- One execution of a test case. finished_at stays NULL while it is running.
 CREATE TABLE IF NOT EXISTS test_runs (
   id           SERIAL PRIMARY KEY,
   test_case_id INTEGER NOT NULL REFERENCES test_cases(id) ON DELETE CASCADE,
@@ -86,9 +73,6 @@ CREATE TABLE IF NOT EXISTS test_runs (
   finished_at  TIMESTAMPTZ
 );
 
--- One row per step of a run. The step text is copied in when the run starts,
--- so the history stays correct even if the test case is edited afterwards.
--- result is NULL until the QA analyst sets pass or fail.
 CREATE TABLE IF NOT EXISTS step_results (
   id           SERIAL PRIMARY KEY,
   run_id       INTEGER NOT NULL REFERENCES test_runs(id) ON DELETE CASCADE,

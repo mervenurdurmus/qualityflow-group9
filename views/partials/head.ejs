@@ -8,9 +8,6 @@
 </head>
 <body>
   <div class="page">
-    <%# Every page has the app name at the top left as the way back to the
-        project list. The start page passes hero: true and shows the name
-        large in the middle instead. %>
     <% if (!locals.hero) { %>
       <header class="topbar">
         <a class="wordmark" href="/projects"><%- include('wordmark') %></a>

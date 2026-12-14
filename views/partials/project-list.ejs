@@ -1,6 +1,3 @@
-<%# The open projects, each with the status of its requirements.
-    Used twice: inside the start page, and on its own by GET /projects/list,
-    which public/refresh.js fetches to keep the bars up to date. %>
 <% if (projects.length === 0) { %>
   <p class="card empty">No projects yet. Create the first one with “New project”.</p>
 <% } else { %>
@@ -16,7 +13,6 @@
           </span>
           <span class="project-status">
             <span class="project-count"><%= project.total %> <%= project.total === 1 ? 'requirement' : 'requirements' %></span>
-            <%# One block per requirement, in the colour of its status. %>
             <span class="bar <%= project.total === 0 ? 'bar-empty' : '' %>">
               <% for (const column of project.columns) { %>
                 <% for (const requirement of column.requirements) { %>
@@ -31,4 +27,3 @@
     <% } %>
   </ul>
 <% } %>
-<p class="refresh-note">Updated <%= formatClock(updatedAt) %> · refreshes every 5 seconds</p>

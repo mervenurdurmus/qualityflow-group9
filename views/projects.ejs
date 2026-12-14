@@ -19,10 +19,8 @@
     </ul>
   </div>
 
-  <%# refresh.js finds this element by its data-refresh-url and refreshes what
-      is inside, so the bars follow the test runs without a reload. %>
   <div data-refresh-url="/projects/list">
-    <%- include('partials/project-list', { projects, updatedAt }) %>
+    <%- include('partials/project-list', { projects }) %>
   </div>
 
   <% if (archived.length > 0) { %>
@@ -42,7 +40,6 @@
   <% } %>
 </section>
 
-<%# Our own file from public/. The CSP does not allow scripts written inside the page. %>
 <script src="/refresh.js" defer></script>
 
 <%- include('partials/foot') %>

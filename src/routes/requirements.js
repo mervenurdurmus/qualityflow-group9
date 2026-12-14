@@ -1,10 +1,3 @@
-// Pages for requirements: the filtered list, one requirement, and editing it.
-//
-//   GET  /projects/:projectId/requirements   all requirements, with filters   (FR-07)
-//   GET  /requirements/:requirementId        one requirement and its tests    (FR-08)
-//   POST /requirements/:requirementId/edit   change title, text and criteria  (FR-06)
-//
-// Creating a requirement happens on the project page (routes/projects.js).
 const express = require('express');
 const { toId, readRequirementForm, readRequirementFilter } = require('../forms');
 const { statusOf, resultOf, filterRequirements, REQUIREMENT_STATUSES } = require('../status');
@@ -12,8 +5,6 @@ const loadProjectStatus = require('../project-status');
 
 function requirementRoutes(store) {
   const router = express.Router();
-
-  // ---------- The filtered list ----------
 
   router.get('/projects/:projectId/requirements', async (req, res, next) => {
     const id = toId(req.params.projectId);
@@ -28,8 +19,6 @@ function requirementRoutes(store) {
     const sprintLinks = await store.listSprintLinks(project.id);
     const { statuses } = await loadProjectStatus(store, project.id);
 
-    // Give every requirement the two things the filters need that are not
-    // columns of its own row: its status and the sprints it is in.
     const rows = requirements.map((requirement) => {
       const sprintIds = sprintLinks
         .filter((link) => link.requirement_id === requirement.id)
@@ -42,9 +31,6 @@ function requirementRoutes(store) {
       };
     });
 
-    // The filters come from the address (?epic=3&status=failed&sprint=2), so a
-    // filtered list can be bookmarked or sent to a colleague. The rule itself
-    // is the pure function filterRequirements() in src/status.js.
     const filters = readRequirementFilter(req.query);
 
     res.render('requirements', {
@@ -59,11 +45,9 @@ function requirementRoutes(store) {
     });
   });
 
-  // ---------- One requirement ----------
-
   async function renderRequirement(res, requirement, { status = 200, error = null } = {}) {
     const { testResults, statuses } = await loadProjectStatus(store, requirement.project_id);
-    const linked = await store.listTestCasesOfRequirement(requirement.id); // FR-08
+    const linked = await store.listTestCasesOfRequirement(requirement.id);
 
     res.status(status).render('requirement', {
       title: requirement.title,

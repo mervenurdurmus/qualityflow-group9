@@ -3,8 +3,6 @@ const assert = require('node:assert/strict');
 const { createDb } = require('../src/db');
 const SCHEMA_SQL = require('../src/schema');
 
-// A fake pg Pool that records every statement instead of talking to PostgreSQL.
-// failOn: make the statement containing this text throw.
 function fakePool({ failOn } = {}) {
   const statements = [];
   let released = 0;
@@ -52,7 +50,7 @@ test('ping fails until the schema has been migrated', async () => {
 
   await assert.rejects(db.ping(), /schema is not ready/);
   await db.migrate();
-  await db.ping(); // does not throw any more
+  await db.ping();
 });
 
 test('ping fails when PostgreSQL stops answering', async () => {

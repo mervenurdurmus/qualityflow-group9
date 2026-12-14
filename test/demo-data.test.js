@@ -1,5 +1,3 @@
-// The demo project of `npm run seed`: it must put a requirement in every
-// status, because that is what the presentation shows on the sprint board.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const request = require('supertest');
@@ -11,7 +9,6 @@ const { DEMO_PROJECT_NAME, createDemoProject } = require('../src/demo-data');
 
 const db = { ping: async () => {} };
 
-// "requirement title: status" for every requirement of the project.
 async function statusByTitle(store, projectId) {
   const { statuses } = await loadProjectStatus(store, projectId);
   const requirements = await store.listRequirements(projectId);
@@ -35,10 +32,10 @@ test('the demo requirements end up in every status, derived from the step result
   const { projectId } = await createDemoProject(store);
 
   assert.deepEqual(Object.fromEntries(await statusByTitle(store, projectId)), {
-    'Log in with e-mail and password': 'verified', // both of its tests passed (one after a failed first run)
-    'Lock the account after 5 wrong passwords': 'failed', // one test passed, one failed
-    'Reset a forgotten password': 'waiting', // its run is not finished
-    'Send money to a saved recipient': 'waiting', // its test was never run
+    'Log in with e-mail and password': 'verified',
+    'Lock the account after 5 wrong passwords': 'failed',
+    'Reset a forgotten password': 'waiting',
+    'Send money to a saved recipient': 'waiting',
     'Daily transfer limit': 'no_tests',
     'Notify the customer after each transfer': 'no_tests',
   });

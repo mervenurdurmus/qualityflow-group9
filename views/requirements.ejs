@@ -9,8 +9,6 @@
 <%- include('partials/project-tabs', { project, active: 'requirements' }) %>
 
 <section class="card">
-  <%# method="get": the chosen filters go into the address (?epic=3&status=failed),
-      nothing is saved. "selected" marks the filter that is active now. %>
   <form class="filters" method="get" action="/projects/<%= project.id %>/requirements">
     <label class="field">
       <span>Epic</span>

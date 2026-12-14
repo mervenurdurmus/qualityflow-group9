@@ -28,14 +28,12 @@
         <tr><th class="col-number">#</th><th>Action</th><th>Expected result</th><th class="col-actions">Order</th></tr>
       </thead>
       <tbody>
-        <%# The steps arrive already in order (ORDER BY position). %>
         <% for (const step of steps) { %>
           <tr>
             <td class="col-number"><%= step.position %></td>
             <td><%= step.action %></td>
             <td><%= step.expected %></td>
             <td class="col-actions">
-              <%# Up and down share one form: the pressed button is sent as "direction". %>
               <form class="row-actions" method="post" action="/tests/<%= testCase.id %>/steps/<%= step.id %>/move">
                 <button class="icon-button" type="submit" name="direction" value="up"
                         aria-label="Move step <%= step.position %> up" <%= step.position === 1 ? 'disabled' : '' %>>↑</button>
@@ -74,7 +72,6 @@
   <% if (steps.length === 0) { %>
     <p class="empty">Add at least one step before running this test case.</p>
   <% } else { %>
-    <%# A button that sends a POST needs a form around it, even with no fields. %>
     <form method="post" action="/tests/<%= testCase.id %>/runs">
       <button class="button" type="submit">Start test run</button>
     </form>
@@ -105,7 +102,6 @@
   <% } else { %>
     <p class="list-note">Tick every requirement this test case checks.</p>
     <form class="form" method="post" action="/tests/<%= testCase.id %>/requirements">
-      <%# All boxes share one name, so the ticked ones arrive as a list of ids. %>
       <% for (const choice of choices) { %>
         <label class="check">
           <input type="checkbox" name="requirement_ids" value="<%= choice.id %>" <%= choice.linked ? 'checked' : '' %>>

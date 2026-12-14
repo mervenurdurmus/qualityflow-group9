@@ -6,13 +6,10 @@ const fakeStore = require('./helpers/fake-store');
 
 const db = { ping: async () => {} };
 
-// Sends a form the way a browser does.
 function postForm(app, path, fields) {
   return request(app).post(path).type('form').send(fields);
 }
 
-// Project 1 > epic 2 > requirements 3 and 4. Test case 5 (one step, id 6)
-// covers requirement 3. Sprint 7 is planned and empty.
 async function storeWithSprint() {
   const store = fakeStore();
   const projectId = await store.createProject({ name: 'Mobile banking', description: '' });
@@ -26,7 +23,6 @@ async function storeWithSprint() {
   return store;
 }
 
-// The board as { 'No tests': [titles], 'Waiting for tests': [...], ... }.
 function readBoard(html) {
   const columns = html.split('<div class="board-column">').slice(1).map((column) => {
     const label = column.match(/<span class="badge badge-[a-z]+">([^<]+)</)[1];
@@ -35,8 +31,6 @@ function readBoard(html) {
   });
   return Object.fromEntries(columns);
 }
-
-// ---------- FR-14: create sprint ----------
 
 test('sprints page says so when the project has none', async () => {
   const store = fakeStore();
@@ -102,8 +96,6 @@ test('a sprint with a bad name or bad dates is rejected and nothing is saved', a
   assert.equal(store.sprints.length, 0);
 });
 
-// ---------- FR-15 / FR-16: requirements in and out of a sprint ----------
-
 test('a requirement can be added to a sprint and appears on the board', async () => {
   const store = await storeWithSprint();
   const app = createApp(db, store);
@@ -159,8 +151,6 @@ test('a requirement can be removed from a sprint; the requirement itself stays',
   assert.equal((await request(app).get('/requirements/3')).status, 200);
 });
 
-// ---------- FR-17: planned -> active -> closed ----------
-
 test('a sprint moves planned -> active -> closed and then cannot move further', async () => {
   const store = await storeWithSprint();
   const app = createApp(db, store);
@@ -199,13 +189,11 @@ test('a closed sprint accepts no additions and no removals, and offers neither',
   assert.match(page, /This sprint is closed/);
 });
 
-// ---------- FR-22: the board ----------
-
 test('the board has one column per status, and each requirement sits in its own', async () => {
   const store = await storeWithSprint();
   const app = createApp(db, store);
-  await postForm(app, '/sprints/7/requirements', { requirement_id: '3' }); // has a test, never run
-  await postForm(app, '/sprints/7/requirements', { requirement_id: '4' }); // has no test
+  await postForm(app, '/sprints/7/requirements', { requirement_id: '3' });
+  await postForm(app, '/sprints/7/requirements', { requirement_id: '4' });
 
   const board = readBoard((await request(app).get('/sprints/7')).text);
   assert.deepEqual(board, {
@@ -233,8 +221,6 @@ test('a card moves to another column when a test result is recorded', async () =
   assert.deepEqual(board.Verified, ['Log in with e-mail']);
 });
 
-// ---------- FR-23: the board refreshes itself ----------
-
 test('the sprint page loads the refresh script and tells it where the board is', async () => {
   const store = await storeWithSprint();
   const app = createApp(db, store);
@@ -256,19 +242,15 @@ test('the board address returns only the board, with the current columns', async
 
   const before = await request(app).get('/sprints/7/board');
   assert.equal(before.status, 200);
-  assert.doesNotMatch(before.text, /<html|<body|topbar/); // a fragment, not a page
+  assert.doesNotMatch(before.text, /<html|<body|topbar/);
   assert.deepEqual(readBoard(before.text)['Waiting for tests'], ['Log in with e-mail']);
 
-  // Somebody records a result; the next refresh shows the new column.
   const run = await request(app).post('/tests/5/runs');
   await postForm(app, `${run.headers.location}/steps/${store.stepResults[0].id}`, { result: 'pass' });
 
   const after = await request(app).get('/sprints/7/board');
   assert.deepEqual(readBoard(after.text).Verified, ['Log in with e-mail']);
-  assert.match(after.text, /Updated \d{2}:\d{2}:\d{2}/);
 });
-
-// ---------- Not found ----------
 
 test('unknown sprints give the 404 page everywhere', async () => {
   const app = createApp(db, await storeWithSprint());

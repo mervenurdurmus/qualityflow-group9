@@ -6,12 +6,10 @@ const fakeStore = require('./helpers/fake-store');
 
 const db = { ping: async () => {} };
 
-// Sends a form the way a browser does.
 function postForm(app, path, fields) {
   return request(app).post(path).type('form').send(fields);
 }
 
-// A project (id 1) with one epic (id 2) and two requirements (ids 3 and 4).
 async function storeWithRequirements() {
   const store = fakeStore();
   const projectId = await store.createProject({ name: 'Mobile banking', description: '' });
@@ -21,14 +19,11 @@ async function storeWithRequirements() {
   return store;
 }
 
-// The same, plus one test case (id 5).
 async function storeWithTestCase() {
   const store = await storeWithRequirements();
   await store.createTestCase(1, { title: 'Valid login', description: '' });
   return store;
 }
-
-// ---------- FR-09: create test case ----------
 
 test('test cases page says so when the project has none', async () => {
   const store = await storeWithRequirements();
@@ -75,8 +70,6 @@ test('the list shows how many steps each test case has', async () => {
   assert.match(two.text, /\b2 steps\s/);
 });
 
-// ---------- FR-11: ordered steps ----------
-
 test('a new test case has no steps', async () => {
   const store = await storeWithTestCase();
   const r = await request(createApp(db, store)).get('/tests/5');
@@ -100,7 +93,6 @@ test('steps are added at the end and numbered 1, 2, 3', async () => {
     [3, 'Press Log in'],
   ]);
 
-  // On the page they appear in that order.
   const page = (await request(app).get('/tests/5')).text;
   const positions = ['Open the app', 'Type e-mail and password', 'Press Log in'].map((action) => page.indexOf(action));
   assert.deepEqual(positions, positions.toSorted((a, b) => a - b));
@@ -114,8 +106,6 @@ test('a step without an action is rejected and nothing is saved', async () => {
   assert.match(r.text, /Action is required\./);
   assert.equal(store.steps.length, 0);
 });
-
-// ---------- FR-10: link a test case to requirements ----------
 
 test('the test case page offers every requirement of the project, none ticked at first', async () => {
   const store = await storeWithTestCase();
@@ -137,7 +127,6 @@ test('one test case can be linked to several requirements', async () => {
     { test_case_id: 5, requirement_id: 4 },
   ]);
 
-  // Both boxes are ticked when the page is shown again.
   const page = (await request(app).get('/tests/5')).text;
   assert.equal(page.match(/ checked/g).length, 2);
 });
@@ -147,16 +136,15 @@ test('saving again replaces the links: unticked requirements are removed', async
   const app = createApp(db, store);
 
   await postForm(app, '/tests/5/requirements', { requirement_ids: ['3', '4'] });
-  await postForm(app, '/tests/5/requirements', { requirement_ids: '4' }); // one box: arrives as text
+  await postForm(app, '/tests/5/requirements', { requirement_ids: '4' });
   assert.deepEqual(store.links, [{ test_case_id: 5, requirement_id: 4 }]);
 
-  await postForm(app, '/tests/5/requirements', {}); // no box ticked
+  await postForm(app, '/tests/5/requirements', {});
   assert.deepEqual(store.links, []);
 });
 
 test('ids that are not requirements of this project are ignored', async () => {
   const store = await storeWithTestCase();
-  // A second project with its own requirement (id 8).
   const otherProject = await store.createProject({ name: 'Other', description: '' });
   const otherEpic = await store.createEpic(otherProject, { title: 'E', description: '', priority: 'low' });
   const foreignId = await store.createRequirement(otherEpic, { title: 'Foreign', description: '', acceptance_criteria: 'x' });
@@ -175,8 +163,6 @@ test('unknown test case gives the 404 page everywhere', async () => {
   assert.equal((await postForm(app, '/tests/77/requirements', { requirement_ids: '1' })).status, 404);
 });
 
-// ---------- FR-08: tests linked to a requirement ----------
-
 test('requirement page lists the test cases that cover it', async () => {
   const store = await storeWithTestCase();
   const app = createApp(db, store);
@@ -189,7 +175,6 @@ test('requirement page lists the test cases that cover it', async () => {
   const after = await request(app).get('/requirements/3');
   assert.match(after.text, /href="\/tests\/5">Valid login</);
 
-  // The other requirement is still uncovered.
   const other = await request(app).get('/requirements/4');
   assert.match(other.text, /No test case covers this requirement yet/);
 });

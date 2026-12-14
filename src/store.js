@@ -1,29 +1,15 @@
-// All SQL of the app lives in this file. Routes call these functions and never
-// write SQL themselves.
-//
-// createStore(db) takes the object from src/db.js. Tests pass a fake one.
-//
-// Every value that comes from a user goes in as a parameter ($1, $2, ...) and
-// is sent to PostgreSQL separately from the SQL text. User input is never
-// glued into the SQL string, which is what prevents SQL injection.
 function createStore(db) {
-  // Runs a query and returns all rows.
   async function all(sql, params) {
     const result = await db.query(sql, params);
     return result.rows;
   }
 
-  // Runs a query and returns the first row, or null when there is none.
   async function one(sql, params) {
     const rows = await all(sql, params);
     return rows[0] ?? null;
   }
 
   return {
-    // ---------- Projects ----------
-
-    // Every project, newest first. "archived" tells the page which list it
-    // belongs in (FR-03).
     listProjects() {
       return all('SELECT id, name, description, archived FROM projects ORDER BY id DESC');
     },
@@ -36,13 +22,10 @@ function createStore(db) {
       return all('UPDATE projects SET name = $2, description = $3 WHERE id = $1', [id, name, description]);
     },
 
-    // Archiving hides a project from the main list. Nothing is deleted, so it
-    // can be restored (archived = false) with everything still in place.
     setProjectArchived(id, archived) {
       return all('UPDATE projects SET archived = $2 WHERE id = $1', [id, archived]);
     },
 
-    // Returns the id of the new project.
     async createProject({ name, description }) {
       const row = await one(
         'INSERT INTO projects (name, description) VALUES ($1, $2) RETURNING id',
@@ -50,8 +33,6 @@ function createStore(db) {
       );
       return row.id;
     },
-
-    // ---------- Epics ----------
 
     listEpics(projectId) {
       return all(
@@ -83,16 +64,10 @@ function createStore(db) {
       );
     },
 
-    // Deleting an epic also deletes its requirements: the tables are declared
-    // with ON DELETE CASCADE (src/schema.js), so PostgreSQL does it by itself.
     deleteEpic(id) {
       return all('DELETE FROM epics WHERE id = $1', [id]);
     },
 
-    // ---------- Requirements ----------
-
-    // Every requirement of a project. A requirement belongs to an epic and the
-    // epic belongs to the project, hence the JOIN.
     listRequirements(projectId) {
       return all(
         `SELECT r.id, r.epic_id, r.title, e.title AS epic_title
@@ -104,8 +79,6 @@ function createStore(db) {
       );
     },
 
-    // One requirement together with the names of its epic and project, which
-    // the page needs for the "Projects / project / epic" trail.
     getRequirement(id) {
       return one(
         `SELECT r.id, r.title, r.description, r.acceptance_criteria,
@@ -137,10 +110,6 @@ function createStore(db) {
       );
     },
 
-    // ---------- Test cases ----------
-
-    // step_count is counted by a small query inside the query. count() gives a
-    // 64-bit number, which pg hands over as text, hence the ::int.
     listTestCases(projectId) {
       return all(
         `SELECT t.id, t.title,
@@ -177,9 +146,6 @@ function createStore(db) {
       );
     },
 
-    // Makes a copy of a test case with its steps and its requirement links,
-    // and returns the id of the copy (FR-13). Runs are not copied: the copy
-    // has never been run. left(..., $2) keeps the new title within the limit.
     async copyTestCase(id, maxTitleLength) {
       const copy = await one(
         `INSERT INTO test_cases (project_id, title, description)
@@ -202,8 +168,6 @@ function createStore(db) {
       return copy.id;
     },
 
-    // ---------- Steps ----------
-
     listSteps(testCaseId) {
       return all(
         `SELECT id, position, action, expected
@@ -214,9 +178,6 @@ function createStore(db) {
       );
     },
 
-    // Adds the step at the end. The new position is worked out inside the
-    // INSERT itself: highest position so far + 1, or 1 for the first step
-    // (MAX of nothing is NULL, COALESCE turns that into 0).
     addStep(testCaseId, { action, expected }) {
       return all(
         `INSERT INTO test_steps (test_case_id, position, action, expected)
@@ -231,10 +192,6 @@ function createStore(db) {
       return all('DELETE FROM test_steps WHERE test_case_id = $1 AND id = $2', [testCaseId, stepId]);
     },
 
-    // Gives the steps the positions 1, 2, 3, ... in the order of the given ids.
-    // unnest(...) WITH ORDINALITY turns the list [7, 5, 9] into the rows
-    // (7, 1), (5, 2), (9, 3): each id with its place in the list. The UPDATE
-    // then copies that place into the step with the same id.
     setStepOrder(testCaseId, stepIds) {
       return all(
         `UPDATE test_steps s
@@ -245,9 +202,6 @@ function createStore(db) {
       );
     },
 
-    // ---------- Links between test cases and requirements ----------
-
-    // Ids of the requirements this test case covers.
     async listLinkedRequirementIds(testCaseId) {
       const rows = await all(
         'SELECT requirement_id FROM test_case_requirements WHERE test_case_id = $1',
@@ -256,12 +210,6 @@ function createStore(db) {
       return rows.map((row) => row.requirement_id);
     },
 
-    // Makes the test case cover exactly the given requirements.
-    //   1. remove the links that are no longer ticked
-    //   2. add the ticked ones that are missing
-    // The JOINs in step 2 only find requirements of the test case's own
-    // project, so an id from another project is silently ignored.
-    // ANY($2::int[]) means "is one of the ids in this list".
     async setTestCaseRequirements(testCaseId, requirementIds) {
       await all(
         `DELETE FROM test_case_requirements
@@ -280,7 +228,6 @@ function createStore(db) {
       );
     },
 
-    // The test cases that cover one requirement (FR-08).
     listTestCasesOfRequirement(requirementId) {
       return all(
         `SELECT t.id, t.title
@@ -292,7 +239,6 @@ function createStore(db) {
       );
     },
 
-    // Every (requirement, test case) pair of a project.
     listLinks(projectId) {
       return all(
         `SELECT link.requirement_id, link.test_case_id
@@ -303,12 +249,6 @@ function createStore(db) {
       );
     },
 
-    // ---------- Test runs ----------
-
-    // Starts a run of a test case and returns its id (FR-18).
-    // The steps are copied into step_results, with no result yet. Because the
-    // run has its own copy, editing the test case later does not change what
-    // an old run shows.
     async startRun(testCaseId) {
       const run = await one('INSERT INTO test_runs (test_case_id) VALUES ($1) RETURNING id', [testCaseId]);
       await all(
@@ -343,9 +283,6 @@ function createStore(db) {
       );
     },
 
-    // Records pass or fail for one step of a run (FR-19). "AND run_id = $1"
-    // makes sure the step really belongs to that run. Returns false when no
-    // such step exists.
     async setStepResult(runId, stepResultId, { result, note }) {
       const row = await one(
         `UPDATE step_results
@@ -357,7 +294,6 @@ function createStore(db) {
       return row !== null;
     },
 
-    // The runs of one test case, newest first (FR-24).
     listRuns(testCaseId) {
       return all(
         `SELECT id, started_at
@@ -368,7 +304,6 @@ function createStore(db) {
       );
     },
 
-    // The step results of all those runs, one row per step.
     listRunStepResults(testCaseId) {
       return all(
         `SELECT s.run_id, s.result
@@ -379,10 +314,6 @@ function createStore(db) {
       );
     },
 
-    // For every test case of a project: the step results of its LATEST run,
-    // one row per step. The latest run is the one with the highest id. Test
-    // cases that were never run give no rows.
-    // This is the raw material for all statuses (see src/status.js).
     listLatestStepResults(projectId) {
       return all(
         `SELECT r.test_case_id, s.result
@@ -395,11 +326,6 @@ function createStore(db) {
       );
     },
 
-    // ---------- Sprints ----------
-
-    // Dates are read as text ('2026-12-31') with to_char. Left alone, pg turns
-    // a DATE into a JavaScript Date with a time zone, which can show the day
-    // before; plain text avoids that.
     listSprints(projectId) {
       return all(
         `SELECT s.id, s.name, s.state,
@@ -425,7 +351,6 @@ function createStore(db) {
       );
     },
 
-    // A new sprint starts in the state 'planned' (the column's default).
     async createSprint(projectId, { name, goal, start_date, end_date }) {
       const row = await one(
         `INSERT INTO sprints (project_id, name, goal, start_date, end_date)
@@ -439,7 +364,6 @@ function createStore(db) {
       return all('UPDATE sprints SET state = $2 WHERE id = $1', [sprintId, state]);
     },
 
-    // The requirements planned into a sprint.
     listSprintRequirements(sprintId) {
       return all(
         `SELECT r.id, r.title, e.title AS epic_title
@@ -452,9 +376,6 @@ function createStore(db) {
       );
     },
 
-    // Puts a requirement into a sprint (FR-15). Same idea as linking a test
-    // case: the JOINs only find a requirement of the sprint's own project, and
-    // adding one that is already there changes nothing.
     addSprintRequirement(sprintId, requirementId) {
       return all(
         `INSERT INTO sprint_requirements (sprint_id, requirement_id)
@@ -468,7 +389,6 @@ function createStore(db) {
       );
     },
 
-    // Every (sprint, requirement) pair of a project, for the sprint filter.
     listSprintLinks(projectId) {
       return all(
         `SELECT sr.sprint_id, sr.requirement_id
@@ -479,7 +399,6 @@ function createStore(db) {
       );
     },
 
-    // Takes a requirement out of a sprint (FR-16). The requirement itself stays.
     removeSprintRequirement(sprintId, requirementId) {
       return all(
         'DELETE FROM sprint_requirements WHERE sprint_id = $1 AND requirement_id = $2',

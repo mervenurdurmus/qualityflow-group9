@@ -27,7 +27,6 @@
   </section>
 <% } %>
 
-<%# One card per epic, most important first (sorted in the route). %>
 <% for (const epic of epics) { %>
   <section class="card" id="epic-<%= epic.id %>">
     <div class="card-head">
@@ -54,7 +53,6 @@
       </ul>
     <% } %>
 
-    <%# <details> opens and closes without any JavaScript. %>
     <details class="expand">
       <summary>Add requirement</summary>
       <form class="form" method="post" action="/epics/<%= epic.id %>/requirements">
@@ -75,7 +73,6 @@
       </form>
     </details>
 
-    <%# The same fields as "New epic", filled with the current values. %>
     <details class="expand">
       <summary>Edit epic</summary>
       <form class="form" method="post" action="/epics/<%= epic.id %>/edit">
@@ -99,7 +96,6 @@
       </form>
     </details>
 
-    <%# Opening this first and then pressing the button is the confirmation. %>
     <details class="expand expand-danger">
       <summary>Delete epic</summary>
       <p>

@@ -6,20 +6,16 @@ const fakeStore = require('./helpers/fake-store');
 
 const db = { ping: async () => {} };
 
-// Sends a form the way a browser does.
 function postForm(app, path, fields) {
   return request(app).post(path).type('form').send(fields);
 }
 
-// A store that already has one project (id 1) with one epic (id 2).
 async function storeWithEpic() {
   const store = fakeStore();
   const projectId = await store.createProject({ name: 'Mobile banking', description: '' });
   await store.createEpic(projectId, { title: 'Login', description: '', priority: 'high' });
   return store;
 }
-
-// ---------- Start page ----------
 
 test('the start page shows the app name, its purpose and the way to a new project', async () => {
   const r = await request(createApp(db, fakeStore())).get('/projects');
@@ -28,12 +24,9 @@ test('the start page shows the app name, its purpose and the way to a new projec
   assert.match(r.text, /Requirements, sprints and tests in one traceable flow\./);
   assert.match(r.text, /<a class="button" href="\/projects\/new">New project<\/a>/);
   assert.match(r.text, /No projects yet/);
-  // The name is large in the middle here, so the small one at the top is left out.
   assert.doesNotMatch(r.text, /class="topbar"/);
 });
 
-// Project 1 > epic 2 > requirement 3 ("Log in with e-mail") and requirement 4
-// ("Reset password"). Test case 5 with one step covers requirement 3 only.
 async function storeWithOneTest() {
   const store = fakeStore();
   const projectId = await store.createProject({ name: 'Mobile banking', description: 'New app' });
@@ -46,7 +39,6 @@ async function storeWithOneTest() {
   return store;
 }
 
-// The status blocks of the bars in a piece of HTML, e.g. ['waiting', 'no_tests'].
 const barBlocks = (html) => [...html.matchAll(/class="seg seg-([a-z_]+)" title=/g)].map((match) => match[1]);
 
 test('each project row counts its requirements and draws one block per requirement', async () => {
@@ -55,7 +47,6 @@ test('each project row counts its requirements and draws one block per requireme
 
   assert.match(r.text, /Mobile banking/);
   assert.match(r.text, /2 requirements/);
-  // Requirement 3 has a test that was never run, requirement 4 has no test.
   assert.deepEqual(barBlocks(r.text), ['waiting', 'no_tests']);
   assert.match(r.text, /1 waiting for tests · 1 no tests/);
 });
@@ -66,10 +57,9 @@ test('the list address returns only the list, and follows the test runs', async 
 
   const before = await request(app).get('/projects/list');
   assert.equal(before.status, 200);
-  assert.doesNotMatch(before.text, /<html|<body|wordmark/); // a fragment, not a page
+  assert.doesNotMatch(before.text, /<html|<body|wordmark/);
   assert.deepEqual(barBlocks(before.text), ['waiting', 'no_tests']);
 
-  // Somebody runs the test and passes its only step; the next refresh shows it.
   const runId = await store.startRun(5);
   const [step] = await store.listStepResults(runId);
   await store.setStepResult(runId, step.id, { result: 'pass', note: '' });
@@ -94,8 +84,6 @@ test('the start page loads the refresh script and tells it where the list is', a
   assert.match(page, /data-refresh-url="\/projects\/list"/);
   assert.match(page, /<script src="\/refresh\.js" defer><\/script>/);
 });
-
-// ---------- FR-01: create project ----------
 
 test('the new project page shows an empty form', async () => {
   const r = await request(createApp(db, fakeStore())).get('/projects/new');
@@ -143,8 +131,6 @@ test('text typed by a user is shown as text, never as HTML', async () => {
   assert.match(r.text, /&lt;script&gt;alert/);
 });
 
-// ---------- Project page ----------
-
 test('project page shows the project and its empty state', async () => {
   const store = fakeStore();
   await store.createProject({ name: 'Mobile banking', description: 'New app' });
@@ -163,8 +149,6 @@ test('unknown or malformed project ids give the 404 page', async () => {
     assert.match(r.text, /Page not found/);
   }
 });
-
-// ---------- FR-04: epics with a priority ----------
 
 test('creating an epic saves it under the project and redirects back', async () => {
   const store = fakeStore();
@@ -207,8 +191,6 @@ test('an epic cannot be added to a project that does not exist', async () => {
   assert.equal(store.epics.length, 0);
 });
 
-// ---------- FR-05: requirements under an epic ----------
-
 test('creating a requirement saves it under the epic and redirects to that epic', async () => {
   const store = await storeWithEpic();
   const app = createApp(db, store);
@@ -237,7 +219,7 @@ test('a requirement without acceptance criteria is rejected and nothing is saved
 
   assert.equal(r.status, 400);
   assert.match(r.text, /Acceptance criteria is required\./);
-  assert.match(r.text, /Mobile banking/); // the project page is shown again
+  assert.match(r.text, /Mobile banking/);
   assert.equal(store.requirements.length, 0);
 });
 

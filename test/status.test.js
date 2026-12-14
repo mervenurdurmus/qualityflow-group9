@@ -15,8 +15,6 @@ const {
   moveStep,
 } = require('../src/status');
 
-// ---------- testResult: steps -> test ----------
-
 test('a test fails when any step fails', () => {
   assert.equal(testResult(['pass', 'fail', 'pass']), 'fail');
   assert.equal(testResult(['fail']), 'fail');
@@ -42,8 +40,6 @@ test('a test that was never run (no step results) is not run', () => {
   assert.equal(testResult([]), 'not_run');
 });
 
-// ---------- requirementStatus: tests -> requirement ----------
-
 test('a requirement with no tests has status no_tests', () => {
   assert.equal(requirementStatus([]), 'no_tests');
 });
@@ -68,10 +64,7 @@ test('a requirement waits for tests when one is not run and none failed', () => 
   assert.equal(requirementStatus(['pass', 'not_run']), 'waiting');
 });
 
-// ---------- Database rows -> statuses ----------
-
 test('testResultsByTestCase derives one result per test case', () => {
-  // One row per step of the latest run, in any order.
   const results = testResultsByTestCase([
     { test_case_id: 1, result: 'pass' },
     { test_case_id: 2, result: 'pass' },
@@ -83,8 +76,8 @@ test('testResultsByTestCase derives one result per test case', () => {
 
   assert.equal(resultOf(results, 1), 'pass');
   assert.equal(resultOf(results, 2), 'fail');
-  assert.equal(resultOf(results, 3), 'not_run'); // never run: no rows at all
-  assert.equal(resultOf(results, 4), 'not_run'); // run started, a step is left
+  assert.equal(resultOf(results, 3), 'not_run');
+  assert.equal(resultOf(results, 4), 'not_run');
 });
 
 test('every status and result has a label and a badge colour', () => {
@@ -113,7 +106,6 @@ test('statusByRequirement combines the results of the linked tests', () => {
   assert.equal(statusOf(statuses, 10), 'verified');
   assert.equal(statusOf(statuses, 20), 'failed');
   assert.equal(statusOf(statuses, 30), 'waiting');
-  // Requirement 40 has no link at all.
   assert.equal(statusOf(statuses, 40), 'no_tests');
 });
 
@@ -137,23 +129,19 @@ test('a linked test case with no known result counts as not run', () => {
   assert.equal(statusOf(statuses, 1), 'waiting');
 });
 
-// The demo scenario, step by step, using only the rules.
 test('demo flow: fail one step -> failed, rerun with all steps passing -> verified', () => {
   const links = [{ requirement_id: 1, test_case_id: 1 }];
-  // results: the step results of the latest run of test case 1.
   const statusAfter = (results) => {
     const rows = results.map((result) => ({ test_case_id: 1, result }));
     return statusOf(statusByRequirement(links, testResultsByTestCase(rows)), 1);
   };
 
-  assert.equal(statusAfter([]), 'waiting'); // test written, never run
-  assert.equal(statusAfter([null, null, null]), 'waiting'); // run started
-  assert.equal(statusAfter(['pass', 'fail', null]), 'failed'); // one step fails
-  assert.equal(statusAfter([null, null, null]), 'waiting'); // new run started
-  assert.equal(statusAfter(['pass', 'pass', 'pass']), 'verified'); // all steps pass
+  assert.equal(statusAfter([]), 'waiting');
+  assert.equal(statusAfter([null, null, null]), 'waiting');
+  assert.equal(statusAfter(['pass', 'fail', null]), 'failed');
+  assert.equal(statusAfter([null, null, null]), 'waiting');
+  assert.equal(statusAfter(['pass', 'pass', 'pass']), 'verified');
 });
-
-// ---------- Filtering requirements (FR-07) ----------
 
 const REQUIREMENTS = [
   { id: 1, epic_id: 10, status: 'verified', sprint_ids: [100] },
@@ -184,8 +172,6 @@ test('filtering does not change the list it was given', () => {
   assert.equal(REQUIREMENTS.length, 4);
 });
 
-// ---------- Board ----------
-
 test('boardColumns puts each requirement in the column of its status', () => {
   const columns = boardColumns([
     { id: 1, status: 'verified' },
@@ -205,15 +191,11 @@ test('boardColumns puts each requirement in the column of its status', () => {
   assert.deepEqual(idsIn('verified'), [1]);
 });
 
-// ---------- Sprint state ----------
-
 test('a sprint moves planned -> active -> closed and then stops', () => {
   assert.equal(nextSprintState('planned'), 'active');
   assert.equal(nextSprintState('active'), 'closed');
   assert.equal(nextSprintState('closed'), null);
 });
-
-// ---------- Step order ----------
 
 test('moveStep moves a step one place up or down', () => {
   assert.deepEqual(moveStep([1, 2, 3], 2, 'up'), [2, 1, 3]);

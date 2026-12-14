@@ -15,7 +15,6 @@
     <p class="muted"><%= sprint.start_date ?? '…' %> → <%= sprint.end_date ?? '…' %></p>
   <% } %>
 
-  <%# A sprint only moves forward: planned -> active -> closed (FR-17). %>
   <% if (nextState) { %>
     <form method="post" action="/sprints/<%= sprint.id %>/advance">
       <button class="button" type="submit"><%= nextState === 'active' ? 'Start sprint' : 'Close sprint' %></button>
@@ -27,9 +26,8 @@
 
 <%- include('partials/error', { error }) %>
 
-<%# refresh.js finds this element by its data-refresh-url and refreshes what is inside. %>
 <section class="board" data-refresh-url="/sprints/<%= sprint.id %>/board">
-  <%- include('partials/board', { sprint, columns, updatedAt }) %>
+  <%- include('partials/board', { sprint, columns }) %>
 </section>
 
 <% if (sprint.state !== 'closed') { %>
@@ -53,7 +51,6 @@
   </section>
 <% } %>
 
-<%# Our own file from public/. The CSP does not allow scripts written inside the page. %>
 <script src="/refresh.js" defer></script>
 
 <%- include('partials/foot') %>

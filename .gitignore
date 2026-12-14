@@ -1,13 +1,10 @@
-# Dependencies
 node_modules/
 npm-debug.log*
 
-# Secrets and local config: only the example file is committed
 .env*
 !.env.example
 .local.env
 
-# Generated files
 coverage/
 sbom*.json
 
