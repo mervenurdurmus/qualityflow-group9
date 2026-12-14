@@ -1,0 +1,44 @@
+<%- include('partials/head', { title }) %>
+
+<header class="page-head">
+  <p class="eyebrow">Manager / PM</p>
+  <h1>Projects</h1>
+  <p class="lead">A project holds the epics, requirements, sprints and tests of one product.</p>
+</header>
+
+<%- include('partials/error', { error }) %>
+
+<section class="card">
+  <h2>All projects</h2>
+  <% if (projects.length === 0) { %>
+    <p class="empty">No projects yet. Create the first one below.</p>
+  <% } else { %>
+    <ul class="list">
+      <% for (const project of projects) { %>
+        <li>
+          <a class="list-title" href="/projects/<%= project.id %>"><%= project.name %></a>
+          <% if (project.description) { %>
+            <p class="list-note"><%= project.description %></p>
+          <% } %>
+        </li>
+      <% } %>
+    </ul>
+  <% } %>
+</section>
+
+<section class="card">
+  <h2>New project</h2>
+  <form class="form" method="post" action="/projects">
+    <label class="field">
+      <span>Name</span>
+      <input type="text" name="name" required maxlength="<%= limits.title %>">
+    </label>
+    <label class="field">
+      <span>Description <small>(optional)</small></span>
+      <textarea name="description" maxlength="<%= limits.text %>"></textarea>
+    </label>
+    <div><button class="button" type="submit">Create project</button></div>
+  </form>
+</section>
+
+<%- include('partials/foot') %>

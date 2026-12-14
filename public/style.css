@@ -207,6 +207,73 @@ a { color: var(--brand); }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; }
 
+/* ---------- Lists, forms and messages ---------- */
+
+.breadcrumb { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+.breadcrumb a { color: var(--muted); }
+
+.card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.empty { color: var(--muted); }
+
+.list { list-style: none; margin: 8px 0 0; padding: 0; }
+.list li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.list li:last-child { border-bottom: 0; }
+.list-title { font-weight: 600; text-decoration: none; }
+.list-title:hover { text-decoration: underline; }
+.list-note { margin: 2px 0 0; color: var(--muted); }
+
+/* Epic priority. Deliberately not red/green: those colours mean test results. */
+/* Only the first letter: "High priority", not "High Priority". */
+.badge-priority::first-letter { text-transform: uppercase; }
+.badge-high   { background: #e3e7fb; color: var(--brand-dark); }
+.badge-medium { background: var(--none-bg); color: var(--none); }
+.badge-low    { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+
+.form { display: grid; gap: 12px; max-width: 560px; margin-top: 12px; }
+.field { display: grid; gap: 4px; }
+.field span { font-size: 13px; font-weight: 600; }
+.field small { color: var(--muted); font-weight: 400; }
+
+input[type="text"], textarea, select {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #ffffff;
+  color: var(--ink);
+  font: inherit;
+}
+textarea { min-height: 84px; resize: vertical; }
+input[type="text"]:focus, textarea:focus, select:focus {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+  border-color: var(--brand);
+}
+
+/* A form that stays folded until its title is clicked (<details>). */
+.expand { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.expand summary { color: var(--brand); font-weight: 600; cursor: pointer; }
+
+/* Message shown when a form was rejected. */
+.alert {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--failed);
+  border-radius: var(--radius);
+  background: var(--failed-bg);
+  color: var(--failed);
+  font-weight: 600;
+}
+
+/* Keeps the line breaks of multi-line text such as acceptance criteria. */
+.prewrap { white-space: pre-wrap; overflow-wrap: anywhere; }
+
 /* ---------- Small screens: sidebar becomes a top bar ---------- */
 
 @media (max-width: 760px) {

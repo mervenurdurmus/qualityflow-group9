@@ -1,0 +1,109 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { LIMITS, toId, readProjectForm, readEpicForm, readRequirementForm } = require('../src/forms');
+const { PRIORITIES, isPriority, sortByPriority } = require('../src/priority');
+
+// ---------- Ids from the URL ----------
+
+test('toId accepts positive whole numbers', () => {
+  assert.equal(toId('1'), 1);
+  assert.equal(toId('42'), 42);
+  assert.equal(toId('2147483647'), 2147483647);
+});
+
+test('toId rejects everything that is not a valid id', () => {
+  const invalid = ['0', '-1', '1.5', 'abc', '12abc', '', ' 1', '1; DROP TABLE projects', '2147483648', '9'.repeat(40)];
+  for (const value of invalid) {
+    assert.equal(toId(value), null, `"${value}" should not be an id`);
+  }
+});
+
+// ---------- Project form ----------
+
+test('project form trims its fields', () => {
+  const { values, error } = readProjectForm({ name: '  Mobile banking  ', description: ' New app \n' });
+  assert.equal(error, null);
+  assert.deepEqual(values, { name: 'Mobile banking', description: 'New app' });
+});
+
+test('project form needs a name', () => {
+  assert.equal(readProjectForm({ name: '   ' }).error, 'Name is required.');
+  assert.equal(readProjectForm({}).error, 'Name is required.');
+  assert.equal(readProjectForm(undefined).error, 'Name is required.'); // request without a body
+});
+
+test('project form rejects text that is too long', () => {
+  const longName = 'a'.repeat(LIMITS.title + 1);
+  assert.match(readProjectForm({ name: longName }).error, /Name must be at most 120 characters/);
+
+  const longText = 'a'.repeat(LIMITS.text + 1);
+  assert.match(readProjectForm({ name: 'ok', description: longText }).error, /Description must be at most/);
+});
+
+test('a field sent twice arrives as an array and counts as empty', () => {
+  assert.equal(readProjectForm({ name: ['a', 'b'] }).error, 'Name is required.');
+});
+
+// ---------- Epic form ----------
+
+test('epic form accepts the three priorities', () => {
+  for (const priority of ['high', 'medium', 'low']) {
+    const { values, error } = readEpicForm({ title: 'Login', priority });
+    assert.equal(error, null);
+    assert.deepEqual(values, { title: 'Login', description: '', priority });
+  }
+});
+
+test('epic form rejects a missing or unknown priority', () => {
+  assert.equal(readEpicForm({ title: 'Login' }).error, 'Priority must be high, medium or low.');
+  assert.equal(readEpicForm({ title: 'Login', priority: 'urgent' }).error, 'Priority must be high, medium or low.');
+});
+
+test('epic form needs a title', () => {
+  assert.equal(readEpicForm({ priority: 'high' }).error, 'Title is required.');
+});
+
+// ---------- Requirement form ----------
+
+test('requirement form keeps the line breaks inside the acceptance criteria', () => {
+  const { values, error } = readRequirementForm({
+    title: 'Log in with e-mail',
+    acceptance_criteria: 'Valid password opens the home page\nWrong password shows an error\n',
+  });
+  assert.equal(error, null);
+  assert.deepEqual(values, {
+    title: 'Log in with e-mail',
+    description: '',
+    acceptance_criteria: 'Valid password opens the home page\nWrong password shows an error',
+  });
+});
+
+test('requirement form needs a title and acceptance criteria', () => {
+  assert.equal(readRequirementForm({ acceptance_criteria: 'x' }).error, 'Title is required.');
+  assert.equal(readRequirementForm({ title: 'x' }).error, 'Acceptance criteria is required.');
+});
+
+// ---------- Priorities ----------
+
+test('isPriority knows only the listed priorities', () => {
+  assert.deepEqual(PRIORITIES.map((p) => p.value), ['high', 'medium', 'low']);
+  assert.equal(isPriority('high'), true);
+  assert.equal(isPriority('HIGH'), false);
+  assert.equal(isPriority(''), false);
+});
+
+test('sortByPriority puts high first and keeps creation order inside a priority', () => {
+  const epics = [
+    { id: 1, priority: 'low' },
+    { id: 2, priority: 'high' },
+    { id: 3, priority: 'medium' },
+    { id: 4, priority: 'high' },
+  ];
+  assert.deepEqual(sortByPriority(epics).map((e) => e.id), [2, 4, 3, 1]);
+});
+
+test('sortByPriority does not change the list it was given', () => {
+  const epics = [{ id: 1, priority: 'low' }, { id: 2, priority: 'high' }];
+  sortByPriority(epics);
+  assert.deepEqual(epics.map((e) => e.id), [1, 2]);
+});

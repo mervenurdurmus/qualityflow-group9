@@ -1,0 +1,26 @@
+<%- include('partials/head', { title }) %>
+
+<header class="page-head">
+  <p class="breadcrumb">
+    <a href="/projects">Projects</a> /
+    <a href="/projects/<%= requirement.project_id %>"><%= requirement.project_name %></a> /
+    <a href="/projects/<%= requirement.project_id %>#epic-<%= requirement.epic_id %>"><%= requirement.epic_title %></a>
+  </p>
+  <p class="eyebrow">Requirement</p>
+  <h1><%= requirement.title %></h1>
+</header>
+
+<% if (requirement.description) { %>
+  <section class="card">
+    <h2>Description</h2>
+    <p class="prewrap"><%= requirement.description %></p>
+  </section>
+<% } %>
+
+<section class="card">
+  <h2>Acceptance criteria</h2>
+  <%# prewrap keeps the line breaks the analyst typed. %>
+  <p class="prewrap"><%= requirement.acceptance_criteria %></p>
+</section>
+
+<%- include('partials/foot') %>

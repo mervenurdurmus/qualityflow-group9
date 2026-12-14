@@ -2,10 +2,15 @@
 //
 // createApp(db) builds the Express app. The database object is passed in by
 // server.js, so the tests can pass a fake one instead (same idea as HW-3).
+// The store (all SQL, src/store.js) is built from the database; tests can pass
+// their own store as the second argument.
 //
 // Pages are rendered on the server with EJS templates from views/.
 const path = require('node:path');
 const express = require('express');
+const createStore = require('./src/store');
+const projectRoutes = require('./src/routes/projects');
+const { LIMITS } = require('./src/forms');
 
 // Shown on the overview page. Defaults to the version in package.json.
 const APP_VERSION = process.env.APP_VERSION ?? require('./package.json').version;
@@ -19,11 +24,14 @@ const SECURITY_HEADERS = {
   'Referrer-Policy': 'same-origin',
 };
 
-function createApp(db) {
+function createApp(db, store = createStore(db)) {
   const app = express();
   app.disable('x-powered-by');
   app.set('view engine', 'ejs');
   app.set('views', path.join(__dirname, 'views'));
+  // app.locals is visible in every template: the inputs take their maxlength
+  // from the same numbers the server checks against.
+  app.locals.limits = LIMITS;
 
   // Health endpoints come first, before any middleware, so the platform's
   // probes never depend on sessions, body parsing or anything added later.
@@ -56,6 +64,8 @@ function createApp(db) {
     const databaseReady = await db.ping().then(() => true, () => false);
     res.render('home', { title: 'Overview', databaseReady, version: APP_VERSION });
   });
+
+  app.use(projectRoutes(store));
 
   // No route matched.
   app.use((req, res) => {

@@ -1,0 +1,183 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const {
+  testResult,
+  requirementStatus,
+  testResultsByTestCase,
+  statusByRequirement,
+  statusOf,
+  boardColumns,
+  nextSprintState,
+  moveStep,
+} = require('../src/status');
+
+// ---------- testResult: steps -> test ----------
+
+test('a test fails when any step fails', () => {
+  assert.equal(testResult(['pass', 'fail', 'pass']), 'fail');
+  assert.equal(testResult(['fail']), 'fail');
+  assert.equal(testResult(['fail', 'fail']), 'fail');
+});
+
+test('a test passes only when every step passes', () => {
+  assert.equal(testResult(['pass']), 'pass');
+  assert.equal(testResult(['pass', 'pass', 'pass']), 'pass');
+});
+
+test('a test with steps still to execute is not run yet', () => {
+  assert.equal(testResult([null, null]), 'not_run');
+  assert.equal(testResult(['pass', null]), 'not_run');
+});
+
+test('a failed step decides the result even if other steps are not executed', () => {
+  assert.equal(testResult(['pass', 'fail', null]), 'fail');
+  assert.equal(testResult([null, 'fail']), 'fail');
+});
+
+test('a test that was never run (no step results) is not run', () => {
+  assert.equal(testResult([]), 'not_run');
+});
+
+// ---------- requirementStatus: tests -> requirement ----------
+
+test('a requirement with no tests has status no_tests', () => {
+  assert.equal(requirementStatus([]), 'no_tests');
+});
+
+test('a requirement is verified when all of its tests pass', () => {
+  assert.equal(requirementStatus(['pass']), 'verified');
+  assert.equal(requirementStatus(['pass', 'pass']), 'verified');
+});
+
+test('a requirement is failed when any of its tests fails', () => {
+  assert.equal(requirementStatus(['fail']), 'failed');
+  assert.equal(requirementStatus(['pass', 'fail']), 'failed');
+});
+
+test('a failed test wins over a test that is not run yet', () => {
+  assert.equal(requirementStatus(['fail', 'not_run']), 'failed');
+  assert.equal(requirementStatus(['not_run', 'pass', 'fail']), 'failed');
+});
+
+test('a requirement waits for tests when one is not run and none failed', () => {
+  assert.equal(requirementStatus(['not_run']), 'waiting');
+  assert.equal(requirementStatus(['pass', 'not_run']), 'waiting');
+});
+
+// ---------- Database rows -> statuses ----------
+
+test('testResultsByTestCase derives one result per test case', () => {
+  const results = testResultsByTestCase([
+    { test_case_id: 1, results: ['pass', 'pass'] },
+    { test_case_id: 2, results: ['pass', 'fail'] },
+    { test_case_id: 3, results: [] },
+  ]);
+
+  assert.equal(results.get(1), 'pass');
+  assert.equal(results.get(2), 'fail');
+  assert.equal(results.get(3), 'not_run');
+});
+
+test('statusByRequirement combines the results of the linked tests', () => {
+  const testResults = new Map([
+    [1, 'pass'],
+    [2, 'fail'],
+    [3, 'not_run'],
+  ]);
+  const links = [
+    { requirement_id: 10, test_case_id: 1 },
+    { requirement_id: 20, test_case_id: 1 },
+    { requirement_id: 20, test_case_id: 2 },
+    { requirement_id: 30, test_case_id: 1 },
+    { requirement_id: 30, test_case_id: 3 },
+  ];
+
+  const statuses = statusByRequirement(links, testResults);
+
+  assert.equal(statusOf(statuses, 10), 'verified');
+  assert.equal(statusOf(statuses, 20), 'failed');
+  assert.equal(statusOf(statuses, 30), 'waiting');
+  // Requirement 40 has no link at all.
+  assert.equal(statusOf(statuses, 40), 'no_tests');
+});
+
+test('one test case can decide the status of several requirements', () => {
+  const links = [
+    { requirement_id: 1, test_case_id: 7 },
+    { requirement_id: 2, test_case_id: 7 },
+  ];
+
+  const failed = statusByRequirement(links, new Map([[7, 'fail']]));
+  assert.equal(statusOf(failed, 1), 'failed');
+  assert.equal(statusOf(failed, 2), 'failed');
+
+  const passed = statusByRequirement(links, new Map([[7, 'pass']]));
+  assert.equal(statusOf(passed, 1), 'verified');
+  assert.equal(statusOf(passed, 2), 'verified');
+});
+
+test('a linked test case with no known result counts as not run', () => {
+  const statuses = statusByRequirement([{ requirement_id: 1, test_case_id: 99 }], new Map());
+  assert.equal(statusOf(statuses, 1), 'waiting');
+});
+
+// The demo scenario, step by step, using only the rules.
+test('demo flow: fail one step -> failed, rerun with all steps passing -> verified', () => {
+  const links = [{ requirement_id: 1, test_case_id: 1 }];
+  const statusAfter = (results) =>
+    statusOf(statusByRequirement(links, testResultsByTestCase([{ test_case_id: 1, results }])), 1);
+
+  assert.equal(statusAfter([]), 'waiting'); // test written, never run
+  assert.equal(statusAfter([null, null, null]), 'waiting'); // run started
+  assert.equal(statusAfter(['pass', 'fail', null]), 'failed'); // one step fails
+  assert.equal(statusAfter([null, null, null]), 'waiting'); // new run started
+  assert.equal(statusAfter(['pass', 'pass', 'pass']), 'verified'); // all steps pass
+});
+
+// ---------- Board ----------
+
+test('boardColumns puts each requirement in the column of its status', () => {
+  const columns = boardColumns([
+    { id: 1, status: 'verified' },
+    { id: 2, status: 'failed' },
+    { id: 3, status: 'failed' },
+    { id: 4, status: 'no_tests' },
+  ]);
+
+  assert.deepEqual(
+    columns.map((column) => column.key),
+    ['no_tests', 'waiting', 'failed', 'verified'],
+  );
+  const idsIn = (key) => columns.find((column) => column.key === key).requirements.map((r) => r.id);
+  assert.deepEqual(idsIn('no_tests'), [4]);
+  assert.deepEqual(idsIn('waiting'), []);
+  assert.deepEqual(idsIn('failed'), [2, 3]);
+  assert.deepEqual(idsIn('verified'), [1]);
+});
+
+// ---------- Sprint state ----------
+
+test('a sprint moves planned -> active -> closed and then stops', () => {
+  assert.equal(nextSprintState('planned'), 'active');
+  assert.equal(nextSprintState('active'), 'closed');
+  assert.equal(nextSprintState('closed'), null);
+});
+
+// ---------- Step order ----------
+
+test('moveStep moves a step one place up or down', () => {
+  assert.deepEqual(moveStep([1, 2, 3], 2, 'up'), [2, 1, 3]);
+  assert.deepEqual(moveStep([1, 2, 3], 2, 'down'), [1, 3, 2]);
+});
+
+test('moveStep leaves the order alone at the edges and for unknown ids', () => {
+  assert.deepEqual(moveStep([1, 2, 3], 1, 'up'), [1, 2, 3]);
+  assert.deepEqual(moveStep([1, 2, 3], 3, 'down'), [1, 2, 3]);
+  assert.deepEqual(moveStep([1, 2, 3], 9, 'up'), [1, 2, 3]);
+});
+
+test('moveStep does not change the list it was given', () => {
+  const original = [1, 2, 3];
+  moveStep(original, 3, 'up');
+  assert.deepEqual(original, [1, 2, 3]);
+});
