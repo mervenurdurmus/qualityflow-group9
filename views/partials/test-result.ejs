@@ -1,0 +1,3 @@
+<%# Coloured label for a test result key: 'pass', 'fail' or 'not_run'. %>
+<% const resultInfo = testResultInfo(result) %>
+<span class="badge <%= resultInfo.badge %>"><%= resultInfo.label %></span>

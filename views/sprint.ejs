@@ -1,0 +1,59 @@
+<%- include('partials/head', { title }) %>
+
+<header class="page-head">
+  <p class="breadcrumb">
+    <a href="/projects">Projects</a> /
+    <a href="/projects/<%= sprint.project_id %>"><%= sprint.project_name %></a> /
+    <a href="/projects/<%= sprint.project_id %>/sprints">Sprints</a>
+  </p>
+  <p class="eyebrow">Sprint</p>
+  <h1><%= sprint.name %> <span class="badge badge-state badge-<%= sprint.state %>"><%= sprint.state %></span></h1>
+  <% if (sprint.goal) { %>
+    <p class="lead"><%= sprint.goal %></p>
+  <% } %>
+  <% if (sprint.start_date || sprint.end_date) { %>
+    <p class="muted"><%= sprint.start_date ?? '…' %> → <%= sprint.end_date ?? '…' %></p>
+  <% } %>
+
+  <%# A sprint only moves forward: planned -> active -> closed (FR-17). %>
+  <% if (nextState) { %>
+    <form method="post" action="/sprints/<%= sprint.id %>/advance">
+      <button class="button" type="submit"><%= nextState === 'active' ? 'Start sprint' : 'Close sprint' %></button>
+    </form>
+  <% } else { %>
+    <p class="muted">This sprint is closed and can no longer be changed.</p>
+  <% } %>
+</header>
+
+<%- include('partials/error', { error }) %>
+
+<%# board.js finds this element by its data-board-url and refreshes what is inside. %>
+<section class="board" data-board-url="/sprints/<%= sprint.id %>/board">
+  <%- include('partials/board', { sprint, columns, updatedAt }) %>
+</section>
+
+<% if (sprint.state !== 'closed') { %>
+  <section class="card">
+    <h2>Add requirement</h2>
+    <% if (available.length === 0) { %>
+      <p class="empty">Every requirement of this project is already in the sprint.</p>
+    <% } else { %>
+      <form class="form" method="post" action="/sprints/<%= sprint.id %>/requirements">
+        <label class="field">
+          <span>Requirement</span>
+          <select name="requirement_id" required>
+            <% for (const requirement of available) { %>
+              <option value="<%= requirement.id %>"><%= requirement.title %> (<%= requirement.epic_title %>)</option>
+            <% } %>
+          </select>
+        </label>
+        <div><button class="button" type="submit">Add to sprint</button></div>
+      </form>
+    <% } %>
+  </section>
+<% } %>
+
+<%# Our own file from public/. The CSP does not allow scripts written inside the page. %>
+<script src="/board.js" defer></script>
+
+<%- include('partials/foot') %>

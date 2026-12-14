@@ -8,6 +8,7 @@
   <% } %>
 </header>
 
+<%- include('partials/project-tabs', { project, active: 'requirements' }) %>
 <%- include('partials/error', { error }) %>
 
 <% if (epics.length === 0) { %>
@@ -36,8 +37,9 @@
     <% } else { %>
       <ul class="list">
         <% for (const requirement of epic.requirements) { %>
-          <li>
+          <li class="list-row">
             <a class="list-title" href="/requirements/<%= requirement.id %>"><%= requirement.title %></a>
+            <%- include('partials/requirement-status', { status: requirement.status }) %>
           </li>
         <% } %>
       </ul>

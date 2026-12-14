@@ -1,6 +1,17 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { LIMITS, toId, readProjectForm, readEpicForm, readRequirementForm } = require('../src/forms');
+const {
+  LIMITS,
+  toId,
+  readProjectForm,
+  readEpicForm,
+  readRequirementForm,
+  readTestCaseForm,
+  readStepForm,
+  readRequirementIds,
+  readStepResultForm,
+  readSprintForm,
+} = require('../src/forms');
 const { PRIORITIES, isPriority, sortByPriority } = require('../src/priority');
 
 // ---------- Ids from the URL ----------
@@ -81,6 +92,87 @@ test('requirement form keeps the line breaks inside the acceptance criteria', ()
 test('requirement form needs a title and acceptance criteria', () => {
   assert.equal(readRequirementForm({ acceptance_criteria: 'x' }).error, 'Title is required.');
   assert.equal(readRequirementForm({ title: 'x' }).error, 'Acceptance criteria is required.');
+});
+
+// ---------- Test case and step forms ----------
+
+test('test case form needs a title, the description is optional', () => {
+  assert.deepEqual(readTestCaseForm({ title: ' Valid login ' }), {
+    values: { title: 'Valid login', description: '' },
+    error: null,
+  });
+  assert.equal(readTestCaseForm({ description: 'x' }).error, 'Title is required.');
+});
+
+test('step form needs an action, the expected result is optional', () => {
+  assert.deepEqual(readStepForm({ action: ' Press Log in ', expected: ' Home page opens ' }), {
+    values: { action: 'Press Log in', expected: 'Home page opens' },
+    error: null,
+  });
+  assert.equal(readStepForm({ action: 'Press Log in' }).error, null);
+  assert.equal(readStepForm({ expected: 'x' }).error, 'Action is required.');
+});
+
+// ---------- Ticked requirement checkboxes ----------
+
+test('readRequirementIds handles no box, one box and several boxes', () => {
+  assert.deepEqual(readRequirementIds({}), []);
+  assert.deepEqual(readRequirementIds(undefined), []);
+  assert.deepEqual(readRequirementIds({ requirement_ids: '7' }), [7]);
+  assert.deepEqual(readRequirementIds({ requirement_ids: ['7', '9'] }), [7, 9]);
+});
+
+test('readRequirementIds drops everything that is not an id', () => {
+  assert.deepEqual(readRequirementIds({ requirement_ids: ['7', 'abc', '0', '-3', '1 OR 1=1'] }), [7]);
+});
+
+// ---------- Pass / Fail of one step ----------
+
+test('step result form accepts pass and fail, with an optional note', () => {
+  assert.deepEqual(readStepResultForm({ result: 'pass' }), { values: { result: 'pass', note: '' }, error: null });
+  assert.deepEqual(readStepResultForm({ result: 'fail', note: ' Button does nothing ' }), {
+    values: { result: 'fail', note: 'Button does nothing' },
+    error: null,
+  });
+});
+
+test('step result form rejects anything other than pass or fail', () => {
+  for (const result of ['', 'PASS', 'skipped', 'not_run']) {
+    assert.equal(readStepResultForm({ result }).error, 'Choose pass or fail.');
+  }
+  assert.equal(readStepResultForm({}).error, 'Choose pass or fail.');
+});
+
+// ---------- Sprint form ----------
+
+test('sprint form needs a name; goal and dates are optional', () => {
+  assert.deepEqual(readSprintForm({ name: ' Sprint 1 ' }), {
+    values: { name: 'Sprint 1', goal: '', start_date: null, end_date: null },
+    error: null,
+  });
+  assert.equal(readSprintForm({ goal: 'x' }).error, 'Name is required.');
+});
+
+test('sprint form accepts real dates and keeps them as text', () => {
+  const { values, error } = readSprintForm({ name: 'S', start_date: '2026-12-01', end_date: '2026-12-14' });
+  assert.equal(error, null);
+  assert.equal(values.start_date, '2026-12-01');
+  assert.equal(values.end_date, '2026-12-14');
+
+  // The same day for start and end is fine, and so is a leap day.
+  assert.equal(readSprintForm({ name: 'S', start_date: '2028-02-29', end_date: '2028-02-29' }).error, null);
+});
+
+test('sprint form rejects dates that are malformed or do not exist', () => {
+  for (const bad of ['14.12.2026', '2026-13-01', '2026-02-31', '2027-02-29', '1999-01-01', 'tomorrow', "2026-12-01'; --"]) {
+    assert.equal(readSprintForm({ name: 'S', start_date: bad }).error, 'Start date must be a valid date.', bad);
+  }
+  assert.equal(readSprintForm({ name: 'S', end_date: '2026-00-10' }).error, 'End date must be a valid date.');
+});
+
+test('sprint form rejects an end date before the start date', () => {
+  const { error } = readSprintForm({ name: 'S', start_date: '2026-12-14', end_date: '2026-12-01' });
+  assert.equal(error, 'End date cannot be before the start date.');
 });
 
 // ---------- Priorities ----------

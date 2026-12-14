@@ -1,0 +1,46 @@
+<%- include('partials/head', { title }) %>
+
+<header class="page-head">
+  <p class="breadcrumb"><a href="/projects">Projects</a> / <a href="/projects/<%= project.id %>"><%= project.name %></a></p>
+  <p class="eyebrow">QA analyst</p>
+  <h1>Test cases</h1>
+</header>
+
+<%- include('partials/project-tabs', { project, active: 'tests' }) %>
+<%- include('partials/error', { error }) %>
+
+<section class="card">
+  <h2>All test cases</h2>
+  <% if (testCases.length === 0) { %>
+    <p class="empty">No test cases yet. A test case is a list of steps that checks one or more requirements.</p>
+  <% } else { %>
+    <ul class="list">
+      <% for (const testCase of testCases) { %>
+        <li class="list-row">
+          <a class="list-title" href="/tests/<%= testCase.id %>"><%= testCase.title %></a>
+          <span class="list-note">
+            <%= testCase.step_count %> <%= testCase.step_count === 1 ? 'step' : 'steps' %>
+            <%- include('partials/test-result', { result: testCase.result }) %>
+          </span>
+        </li>
+      <% } %>
+    </ul>
+  <% } %>
+</section>
+
+<section class="card">
+  <h2>New test case</h2>
+  <form class="form" method="post" action="/projects/<%= project.id %>/tests">
+    <label class="field">
+      <span>Title</span>
+      <input type="text" name="title" required maxlength="<%= limits.title %>">
+    </label>
+    <label class="field">
+      <span>Description <small>(optional)</small></span>
+      <textarea name="description" maxlength="<%= limits.text %>"></textarea>
+    </label>
+    <div><button class="button" type="submit">Create test case</button></div>
+  </form>
+</section>
+
+<%- include('partials/foot') %>

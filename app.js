@@ -10,6 +10,10 @@ const path = require('node:path');
 const express = require('express');
 const createStore = require('./src/store');
 const projectRoutes = require('./src/routes/projects');
+const testCaseRoutes = require('./src/routes/test-cases');
+const runRoutes = require('./src/routes/runs');
+const sprintRoutes = require('./src/routes/sprints');
+const { requirementStatusInfo, testResultInfo } = require('./src/status');
 const { LIMITS } = require('./src/forms');
 
 // Shown on the overview page. Defaults to the version in package.json.
@@ -24,6 +28,16 @@ const SECURITY_HEADERS = {
   'Referrer-Policy': 'same-origin',
 };
 
+// Times are stored in UTC. Pages show them in Turkish time, e.g. "14 Dec 2026, 16:05".
+const TIME_FORMAT = new Intl.DateTimeFormat('en-GB', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  timeZone: 'Europe/Istanbul',
+});
+
+// Clock time with seconds, shown under the sprint board ("Updated 16:05:42").
+const CLOCK_FORMAT = new Intl.DateTimeFormat('en-GB', { timeStyle: 'medium', timeZone: 'Europe/Istanbul' });
+
 function createApp(db, store = createStore(db)) {
   const app = express();
   app.disable('x-powered-by');
@@ -32,6 +46,11 @@ function createApp(db, store = createStore(db)) {
   // app.locals is visible in every template: the inputs take their maxlength
   // from the same numbers the server checks against.
   app.locals.limits = LIMITS;
+  // Helpers the templates call: label and colour of a status, and time format.
+  app.locals.requirementStatusInfo = requirementStatusInfo;
+  app.locals.testResultInfo = testResultInfo;
+  app.locals.formatTime = (date) => TIME_FORMAT.format(date);
+  app.locals.formatClock = (date) => CLOCK_FORMAT.format(date);
 
   // Health endpoints come first, before any middleware, so the platform's
   // probes never depend on sessions, body parsing or anything added later.
@@ -66,6 +85,9 @@ function createApp(db, store = createStore(db)) {
   });
 
   app.use(projectRoutes(store));
+  app.use(testCaseRoutes(store));
+  app.use(runRoutes(store));
+  app.use(sprintRoutes(store));
 
   // No route matched.
   app.use((req, res) => {

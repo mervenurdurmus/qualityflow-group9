@@ -62,15 +62,29 @@ const TEST_RESULTS = [
 
 // ---------- From database rows to statuses ----------
 
-// rows: one per test case: { test_case_id, results } where results are the
-// step results of the latest run (empty when the test was never run).
-// Returns a Map: test case id -> 'pass' | 'fail' | 'not_run'.
+// rows: the step results of the latest run of every test case, one row per
+// step: { test_case_id, result }. A test case that was never run has no rows.
+// Returns a Map: test case id -> 'pass' | 'fail' | 'not_run'. Test cases
+// without rows are not in the map; resultOf() below treats them as 'not_run'.
 function testResultsByTestCase(rows) {
-  const byTestCase = new Map();
+  // First collect the step results of each test case...
+  const stepsByTestCase = new Map();
   for (const row of rows) {
-    byTestCase.set(row.test_case_id, testResult(row.results));
+    const steps = stepsByTestCase.get(row.test_case_id) ?? [];
+    steps.push(row.result);
+    stepsByTestCase.set(row.test_case_id, steps);
   }
-  return byTestCase;
+
+  // ...then turn each list into one result.
+  const results = new Map();
+  for (const [testCaseId, steps] of stepsByTestCase) {
+    results.set(testCaseId, testResult(steps));
+  }
+  return results;
+}
+
+function resultOf(testResults, testCaseId) {
+  return testResults.get(testCaseId) ?? testResult([]);
 }
 
 // links: one per (requirement, test case) pair: { requirement_id, test_case_id }.
@@ -80,7 +94,7 @@ function statusByRequirement(links, testResults) {
   const resultsByRequirement = new Map();
   for (const link of links) {
     const results = resultsByRequirement.get(link.requirement_id) ?? [];
-    results.push(testResults.get(link.test_case_id) ?? 'not_run');
+    results.push(resultOf(testResults, link.test_case_id));
     resultsByRequirement.set(link.requirement_id, results);
   }
 
@@ -93,6 +107,15 @@ function statusByRequirement(links, testResults) {
 
 function statusOf(statuses, requirementId) {
   return statuses.get(requirementId) ?? requirementStatus([]);
+}
+
+// Label and badge colour for a status / result key, used by the templates.
+function requirementStatusInfo(key) {
+  return REQUIREMENT_STATUSES.find((status) => status.key === key);
+}
+
+function testResultInfo(key) {
+  return TEST_RESULTS.find((result) => result.key === key);
 }
 
 // Groups requirements into the board columns.
@@ -141,6 +164,9 @@ module.exports = {
   testResultsByTestCase,
   statusByRequirement,
   statusOf,
+  resultOf,
+  requirementStatusInfo,
+  testResultInfo,
   boardColumns,
   nextSprintState,
   moveStep,

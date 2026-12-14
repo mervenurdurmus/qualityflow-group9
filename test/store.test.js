@@ -93,3 +93,153 @@ test('getRequirement and getEpic look up by id', async () => {
   assert.equal(await store.getEpic(12), null);
   assert.deepEqual(db.queries.map((q) => q.params), [[11], [12]]);
 });
+
+// ---------- Test cases, steps and links ----------
+
+test('createTestCase stores the test case under its project', async () => {
+  const db = fakeDb([{ id: 6 }]);
+  const id = await createStore(db).createTestCase(2, { title: 'Valid login', description: '' });
+
+  assert.equal(id, 6);
+  assert.match(db.queries[0].sql, /INSERT INTO test_cases/);
+  assert.deepEqual(db.queries[0].params, [2, 'Valid login', '']);
+});
+
+test('addStep lets the database work out the next position', async () => {
+  const db = fakeDb([]);
+  await createStore(db).addStep(6, { action: 'Press Log in', expected: 'Home page opens' });
+
+  assert.match(db.queries[0].sql, /COALESCE\(MAX\(position\), 0\) \+ 1/);
+  assert.deepEqual(db.queries[0].params, [6, 'Press Log in', 'Home page opens']);
+});
+
+test('listSteps returns the steps in order', async () => {
+  const db = fakeDb([]);
+  await createStore(db).listSteps(6);
+  assert.match(db.queries[0].sql, /ORDER BY position/);
+  assert.deepEqual(db.queries[0].params, [6]);
+});
+
+test('listLinkedRequirementIds returns plain ids', async () => {
+  const db = fakeDb([{ requirement_id: 3 }, { requirement_id: 4 }]);
+  assert.deepEqual(await createStore(db).listLinkedRequirementIds(6), [3, 4]);
+});
+
+test('setTestCaseRequirements removes the unticked links, then adds the missing ones', async () => {
+  const db = fakeDb([]);
+  await createStore(db).setTestCaseRequirements(6, [3, 4]);
+
+  assert.equal(db.queries.length, 2);
+  assert.match(db.queries[0].sql, /DELETE FROM test_case_requirements/);
+  assert.match(db.queries[1].sql, /INSERT INTO test_case_requirements/);
+  // Only requirements of the test case's own project can be linked.
+  assert.match(db.queries[1].sql, /JOIN epics e ON e\.project_id = t\.project_id/);
+  assert.deepEqual(db.queries.map((q) => q.params), [[6, [3, 4]], [6, [3, 4]]]);
+});
+
+test('test case lookups ask for the given id', async () => {
+  const db = fakeDb([]);
+  const store = createStore(db);
+
+  assert.equal(await store.getTestCase(6), null);
+  assert.deepEqual(await store.listTestCases(2), []);
+  assert.deepEqual(await store.listTestCasesOfRequirement(3), []);
+  assert.deepEqual(db.queries.map((q) => q.params), [[6], [2], [3]]);
+});
+
+// ---------- Test runs ----------
+
+test('startRun creates the run and copies the steps of the test case into it', async () => {
+  const db = fakeDb([{ id: 8 }]);
+  const runId = await createStore(db).startRun(6);
+
+  assert.equal(runId, 8);
+  assert.match(db.queries[0].sql, /INSERT INTO test_runs/);
+  assert.deepEqual(db.queries[0].params, [6]);
+  assert.match(db.queries[1].sql, /INSERT INTO step_results[\s\S]*FROM test_steps/);
+  assert.deepEqual(db.queries[1].params, [8, 6]); // into run 8, from test case 6
+});
+
+test('setStepResult only touches a step of the given run', async () => {
+  const db = fakeDb([{ id: 31 }]);
+  const saved = await createStore(db).setStepResult(8, 31, { result: 'fail', note: 'Button does nothing' });
+
+  assert.equal(saved, true);
+  assert.match(db.queries[0].sql, /WHERE run_id = \$1 AND id = \$2/);
+  assert.deepEqual(db.queries[0].params, [8, 31, 'fail', 'Button does nothing']);
+});
+
+test('setStepResult says false when the step is not part of the run', async () => {
+  const saved = await createStore(fakeDb([])).setStepResult(8, 999, { result: 'pass', note: '' });
+  assert.equal(saved, false);
+});
+
+test('listLatestStepResults reads only the newest run of each test case', async () => {
+  const db = fakeDb([]);
+  await createStore(db).listLatestStepResults(2);
+
+  assert.match(db.queries[0].sql, /SELECT MAX\(id\) FROM test_runs WHERE test_case_id = r\.test_case_id/);
+  assert.deepEqual(db.queries[0].params, [2]);
+});
+
+test('run lookups ask for the given id', async () => {
+  const db = fakeDb([]);
+  const store = createStore(db);
+
+  assert.equal(await store.getRun(8), null);
+  assert.deepEqual(await store.listStepResults(8), []);
+  assert.deepEqual(await store.listRuns(6), []);
+  assert.deepEqual(await store.listRunStepResults(6), []);
+  assert.deepEqual(await store.listLinks(2), []);
+  assert.deepEqual(db.queries.map((q) => q.params), [[8], [8], [6], [6], [2]]);
+  assert.match(db.queries[2].sql, /ORDER BY id DESC/); // newest run first
+});
+
+// ---------- Sprints ----------
+
+test('createSprint stores the sprint under its project, dates may be empty', async () => {
+  const db = fakeDb([{ id: 4 }]);
+  const id = await createStore(db).createSprint(2, { name: 'Sprint 1', goal: '', start_date: '2026-12-01', end_date: null });
+
+  assert.equal(id, 4);
+  assert.match(db.queries[0].sql, /INSERT INTO sprints/);
+  assert.deepEqual(db.queries[0].params, [2, 'Sprint 1', '', '2026-12-01', null]);
+});
+
+test('sprint dates are read as plain text', async () => {
+  const db = fakeDb([]);
+  const store = createStore(db);
+  await store.getSprint(4);
+  await store.listSprints(2);
+
+  for (const { sql } of db.queries) {
+    assert.match(sql, /to_char\(s\.start_date, 'YYYY-MM-DD'\) AS start_date/);
+  }
+  assert.deepEqual(db.queries.map((q) => q.params), [[4], [2]]);
+});
+
+test('setSprintState changes only the given sprint', async () => {
+  const db = fakeDb([]);
+  await createStore(db).setSprintState(4, 'active');
+  assert.match(db.queries[0].sql, /UPDATE sprints SET state = \$2 WHERE id = \$1/);
+  assert.deepEqual(db.queries[0].params, [4, 'active']);
+});
+
+test('addSprintRequirement only accepts a requirement of the sprint\'s own project', async () => {
+  const db = fakeDb([]);
+  await createStore(db).addSprintRequirement(4, 3);
+
+  assert.match(db.queries[0].sql, /JOIN epics e ON e\.project_id = s\.project_id/);
+  assert.match(db.queries[0].sql, /ON CONFLICT DO NOTHING/);
+  assert.deepEqual(db.queries[0].params, [4, 3]);
+});
+
+test('removeSprintRequirement deletes the link, not the requirement', async () => {
+  const db = fakeDb([]);
+  const store = createStore(db);
+  await store.removeSprintRequirement(4, 3);
+  await store.listSprintRequirements(4);
+
+  assert.match(db.queries[0].sql, /DELETE FROM sprint_requirements WHERE sprint_id = \$1 AND requirement_id = \$2/);
+  assert.deepEqual(db.queries.map((q) => q.params), [[4, 3], [4]]);
+});

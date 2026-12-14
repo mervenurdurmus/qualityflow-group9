@@ -2,54 +2,9 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const request = require('supertest');
 const createApp = require('../app');
+const fakeStore = require('./helpers/fake-store');
 
 const db = { ping: async () => {} };
-
-// A store that keeps everything in arrays instead of PostgreSQL. It has the
-// same functions as src/store.js, so the routes cannot tell the difference.
-function fakeStore() {
-  const projects = [];
-  const epics = [];
-  const requirements = [];
-  let nextId = 1;
-
-  return {
-    projects,
-    epics,
-    requirements,
-
-    listProjects: async () => projects,
-    getProject: async (id) => projects.find((p) => p.id === id) ?? null,
-    createProject: async (values) => {
-      const id = nextId++;
-      projects.push({ id, ...values });
-      return id;
-    },
-
-    listEpics: async (projectId) => epics.filter((e) => e.project_id === projectId),
-    getEpic: async (id) => epics.find((e) => e.id === id) ?? null,
-    createEpic: async (projectId, values) => {
-      const id = nextId++;
-      epics.push({ id, project_id: projectId, ...values });
-      return id;
-    },
-
-    listRequirements: async (projectId) =>
-      requirements.filter((r) => epics.some((e) => e.id === r.epic_id && e.project_id === projectId)),
-    getRequirement: async (id) => {
-      const requirement = requirements.find((r) => r.id === id);
-      if (!requirement) return null;
-      const epic = epics.find((e) => e.id === requirement.epic_id);
-      const project = projects.find((p) => p.id === epic.project_id);
-      return { ...requirement, epic_title: epic.title, project_id: project.id, project_name: project.name };
-    },
-    createRequirement: async (epicId, values) => {
-      const id = nextId++;
-      requirements.push({ id, epic_id: epicId, ...values });
-      return id;
-    },
-  };
-}
 
 // Sends a form the way a browser does.
 function postForm(app, path, fields) {

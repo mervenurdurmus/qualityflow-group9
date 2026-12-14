@@ -1,0 +1,105 @@
+<%- include('partials/head', { title }) %>
+
+<header class="page-head">
+  <p class="breadcrumb">
+    <a href="/projects">Projects</a> /
+    <a href="/projects/<%= testCase.project_id %>"><%= testCase.project_name %></a> /
+    <a href="/projects/<%= testCase.project_id %>/tests">Test cases</a>
+  </p>
+  <p class="eyebrow">Test case</p>
+  <h1><%= testCase.title %></h1>
+  <% if (testCase.description) { %>
+    <p class="lead"><%= testCase.description %></p>
+  <% } %>
+</header>
+
+<%- include('partials/error', { error }) %>
+
+<section class="card">
+  <h2>Steps</h2>
+  <% if (steps.length === 0) { %>
+    <p class="empty">No steps yet. Add the first one below.</p>
+  <% } else { %>
+    <table class="table">
+      <thead>
+        <tr><th class="col-number">#</th><th>Action</th><th>Expected result</th></tr>
+      </thead>
+      <tbody>
+        <%# The steps arrive already in order (ORDER BY position). %>
+        <% for (const step of steps) { %>
+          <tr>
+            <td class="col-number"><%= step.position %></td>
+            <td><%= step.action %></td>
+            <td><%= step.expected %></td>
+          </tr>
+        <% } %>
+      </tbody>
+    </table>
+  <% } %>
+
+  <form class="form form-divided" method="post" action="/tests/<%= testCase.id %>/steps">
+    <label class="field">
+      <span>Action</span>
+      <input type="text" name="action" required maxlength="<%= limits.text %>" placeholder="What the tester does">
+    </label>
+    <label class="field">
+      <span>Expected result <small>(optional)</small></span>
+      <input type="text" name="expected" maxlength="<%= limits.text %>" placeholder="What should happen">
+    </label>
+    <div><button class="button" type="submit">Add step</button></div>
+  </form>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2>Runs</h2>
+    <%- include('partials/test-result', { result }) %>
+  </div>
+
+  <% if (steps.length === 0) { %>
+    <p class="empty">Add at least one step before running this test case.</p>
+  <% } else { %>
+    <%# A button that sends a POST needs a form around it, even with no fields. %>
+    <form method="post" action="/tests/<%= testCase.id %>/runs">
+      <button class="button" type="submit">Start test run</button>
+    </form>
+  <% } %>
+
+  <% if (history.length > 0) { %>
+    <ul class="list">
+      <% for (const run of history) { %>
+        <li class="list-row">
+          <a class="list-title" href="/runs/<%= run.id %>">Run #<%= run.id %></a>
+          <span class="list-note">
+            <%= formatTime(run.started_at) %>
+            <%- include('partials/test-result', { result: run.result }) %>
+          </span>
+        </li>
+      <% } %>
+    </ul>
+  <% } %>
+</section>
+
+<section class="card">
+  <h2>Covers requirements</h2>
+  <% if (choices.length === 0) { %>
+    <p class="empty">
+      This project has no requirements yet.
+      <a href="/projects/<%= testCase.project_id %>">Add one first.</a>
+    </p>
+  <% } else { %>
+    <p class="list-note">Tick every requirement this test case checks.</p>
+    <form class="form" method="post" action="/tests/<%= testCase.id %>/requirements">
+      <%# All boxes share one name, so the ticked ones arrive as a list of ids. %>
+      <% for (const choice of choices) { %>
+        <label class="check">
+          <input type="checkbox" name="requirement_ids" value="<%= choice.id %>" <%= choice.linked ? 'checked' : '' %>>
+          <span><%= choice.title %> <small><%= choice.epic_title %></small></span>
+        </label>
+      <% } %>
+      <div><button class="button" type="submit">Save</button></div>
+    </form>
+  <% } %>
+</section>
+
+<%- include('partials/foot') %>

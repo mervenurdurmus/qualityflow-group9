@@ -1,0 +1,25 @@
+<%# The sprint board: one column per requirement status (FR-22).
+    Used twice: inside the sprint page, and on its own by GET /sprints/:id/board,
+    which public/board.js fetches to refresh the page (FR-23). %>
+<div class="board-columns">
+  <% for (const column of columns) { %>
+    <div class="board-column">
+      <h2>
+        <span class="badge <%= column.badge %>"><%= column.label %></span>
+        <span class="muted"><%= column.requirements.length %></span>
+      </h2>
+      <% for (const requirement of column.requirements) { %>
+        <article class="board-card">
+          <a class="list-title" href="/requirements/<%= requirement.id %>"><%= requirement.title %></a>
+          <p class="list-note"><%= requirement.epic_title %></p>
+          <% if (sprint.state !== 'closed') { %>
+            <form method="post" action="/sprints/<%= sprint.id %>/requirements/<%= requirement.id %>/remove">
+              <button class="link-button" type="submit">Remove from sprint</button>
+            </form>
+          <% } %>
+        </article>
+      <% } %>
+    </div>
+  <% } %>
+</div>
+<p class="board-updated">Updated <%= formatClock(updatedAt) %> · refreshes every 5 seconds</p>

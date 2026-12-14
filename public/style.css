@@ -230,7 +230,13 @@ a { color: var(--brand); }
 
 /* Epic priority. Deliberately not red/green: those colours mean test results. */
 /* Only the first letter: "High priority", not "High Priority". */
-.badge-priority::first-letter { text-transform: uppercase; }
+.badge-priority::first-letter, .badge-state::first-letter { text-transform: uppercase; }
+
+/* Sprint state. */
+.badge-planned { background: var(--none-bg); color: var(--none); }
+.badge-active  { background: #e3e7fb; color: var(--brand-dark); }
+.badge-closed  { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+h1 .badge { vertical-align: middle; margin-left: 8px; }
 .badge-high   { background: #e3e7fb; color: var(--brand-dark); }
 .badge-medium { background: var(--none-bg); color: var(--none); }
 .badge-low    { background: transparent; color: var(--muted); border: 1px solid var(--line); }
@@ -255,6 +261,96 @@ input[type="text"]:focus, textarea:focus, select:focus {
   outline-offset: 1px;
   border-color: var(--brand);
 }
+
+/* Tabs under the project title. */
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+.tab {
+  padding: 8px 12px;
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.tab:hover { color: var(--ink); }
+.tab-active { color: var(--brand); border-bottom-color: var(--brand); }
+
+/* A list row with a title on the left and a note on the right. */
+.list-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.list-row .list-note { margin: 0; white-space: nowrap; }
+
+/* The narrow "#" column of the steps table. */
+.col-number { width: 40px; color: var(--muted); }
+
+/* A form placed under other content of the same card. */
+.form-divided { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+
+/* One checkbox with its label. */
+.check { display: flex; align-items: baseline; gap: 8px; cursor: pointer; }
+.check input { flex: none; }
+.check small { color: var(--muted); margin-left: 6px; }
+
+/* Pass / Fail buttons of a test run. */
+.actions { display: flex; gap: 8px; }
+.button-pass { background: var(--verified); }
+.button-pass:hover { background: #0f5730; }
+.button-fail { background: var(--failed); }
+.button-fail:hover { background: #8a1a12; }
+
+.muted { color: var(--muted); }
+.lead .badge, .list-note .badge { margin-left: 8px; }
+
+/* Two fields side by side (the sprint dates). */
+.field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+input[type="date"] {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #ffffff;
+  color: var(--ink);
+  font: inherit;
+}
+
+/* ---------- Sprint board: one column per status ---------- */
+
+.board-columns {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.board-column {
+  background: #e9ecf2;
+  border-radius: var(--radius);
+  padding: 12px;
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.board-column h2 { margin: 0; font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
+.board-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.board-updated { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
+
+/* A button that looks like a small link (used on the board cards). */
+.link-button {
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.link-button:hover { color: var(--failed); }
 
 /* A form that stays folded until its title is clicked (<details>). */
 .expand { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
@@ -283,4 +379,5 @@ input[type="text"]:focus, textarea:focus, select:focus {
   .nav { flex-direction: row; }
   .content { padding: 20px 16px 40px; }
   .grid-3 { grid-template-columns: 1fr; }
+  .board-columns { grid-template-columns: 1fr 1fr; }
 }

@@ -6,6 +6,9 @@ const {
   testResultsByTestCase,
   statusByRequirement,
   statusOf,
+  resultOf,
+  requirementStatusInfo,
+  testResultInfo,
   boardColumns,
   nextSprintState,
   moveStep,
@@ -67,15 +70,27 @@ test('a requirement waits for tests when one is not run and none failed', () => 
 // ---------- Database rows -> statuses ----------
 
 test('testResultsByTestCase derives one result per test case', () => {
+  // One row per step of the latest run, in any order.
   const results = testResultsByTestCase([
-    { test_case_id: 1, results: ['pass', 'pass'] },
-    { test_case_id: 2, results: ['pass', 'fail'] },
-    { test_case_id: 3, results: [] },
+    { test_case_id: 1, result: 'pass' },
+    { test_case_id: 2, result: 'pass' },
+    { test_case_id: 1, result: 'pass' },
+    { test_case_id: 2, result: 'fail' },
+    { test_case_id: 4, result: 'pass' },
+    { test_case_id: 4, result: null },
   ]);
 
-  assert.equal(results.get(1), 'pass');
-  assert.equal(results.get(2), 'fail');
-  assert.equal(results.get(3), 'not_run');
+  assert.equal(resultOf(results, 1), 'pass');
+  assert.equal(resultOf(results, 2), 'fail');
+  assert.equal(resultOf(results, 3), 'not_run'); // never run: no rows at all
+  assert.equal(resultOf(results, 4), 'not_run'); // run started, a step is left
+});
+
+test('every status and result has a label and a badge colour', () => {
+  assert.deepEqual(requirementStatusInfo('verified'), { key: 'verified', label: 'Verified', badge: 'badge-verified' });
+  assert.deepEqual(requirementStatusInfo('waiting'), { key: 'waiting', label: 'Waiting for tests', badge: 'badge-waiting' });
+  assert.deepEqual(testResultInfo('fail'), { key: 'fail', label: 'Failed', badge: 'badge-failed' });
+  assert.deepEqual(testResultInfo('not_run'), { key: 'not_run', label: 'Not run', badge: 'badge-none' });
 });
 
 test('statusByRequirement combines the results of the linked tests', () => {
@@ -124,8 +139,11 @@ test('a linked test case with no known result counts as not run', () => {
 // The demo scenario, step by step, using only the rules.
 test('demo flow: fail one step -> failed, rerun with all steps passing -> verified', () => {
   const links = [{ requirement_id: 1, test_case_id: 1 }];
-  const statusAfter = (results) =>
-    statusOf(statusByRequirement(links, testResultsByTestCase([{ test_case_id: 1, results }])), 1);
+  // results: the step results of the latest run of test case 1.
+  const statusAfter = (results) => {
+    const rows = results.map((result) => ({ test_case_id: 1, result }));
+    return statusOf(statusByRequirement(links, testResultsByTestCase(rows)), 1);
+  };
 
   assert.equal(statusAfter([]), 'waiting'); // test written, never run
   assert.equal(statusAfter([null, null, null]), 'waiting'); // run started

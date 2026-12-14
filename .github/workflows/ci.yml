@@ -36,7 +36,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: node --test --experimental-test-coverage
+      - run: npm run test:coverage
 
   sast:
     name: 3. SAST (eslint-plugin-security)

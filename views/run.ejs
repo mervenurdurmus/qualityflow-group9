@@ -1,0 +1,49 @@
+<%- include('partials/head', { title }) %>
+
+<header class="page-head">
+  <p class="breadcrumb">
+    <a href="/projects">Projects</a> /
+    <a href="/projects/<%= run.project_id %>"><%= run.project_name %></a> /
+    <a href="/projects/<%= run.project_id %>/tests">Test cases</a> /
+    <a href="/tests/<%= run.test_case_id %>"><%= run.test_case_title %></a>
+  </p>
+  <p class="eyebrow">Test run #<%= run.id %></p>
+  <h1><%= run.test_case_title %></h1>
+  <p class="lead">
+    Started <%= formatTime(run.started_at) %> · <%= doneCount %> of <%= steps.length %> steps done
+    <%- include('partials/test-result', { result }) %>
+  </p>
+</header>
+
+<%- include('partials/error', { error }) %>
+
+<% for (const step of steps) { %>
+  <section class="card" id="step-<%= step.id %>">
+    <div class="card-head">
+      <div>
+        <p class="eyebrow">Step <%= step.position %></p>
+        <h2><%= step.action %></h2>
+      </div>
+      <%- include('partials/test-result', { result: step.result ?? 'not_run' }) %>
+    </div>
+    <% if (step.expected) { %>
+      <p><span class="muted">Expected:</span> <%= step.expected %></p>
+    <% } %>
+
+    <%# Two submit buttons in one form: the browser sends the pressed one as "result". %>
+    <form class="form" method="post" action="/runs/<%= run.id %>/steps/<%= step.id %>">
+      <label class="field">
+        <span>Note <small>(optional)</small></span>
+        <input type="text" name="note" value="<%= step.note %>" maxlength="<%= limits.text %>" placeholder="What happened">
+      </label>
+      <div class="actions">
+        <button class="button button-pass" type="submit" name="result" value="pass">Pass</button>
+        <button class="button button-fail" type="submit" name="result" value="fail">Fail</button>
+      </div>
+    </form>
+  </section>
+<% } %>
+
+<p><a href="/tests/<%= run.test_case_id %>">Back to the test case</a></p>
+
+<%- include('partials/foot') %>

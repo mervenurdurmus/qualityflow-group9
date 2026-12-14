@@ -8,6 +8,7 @@
   </p>
   <p class="eyebrow">Requirement</p>
   <h1><%= requirement.title %></h1>
+  <p><%- include('partials/requirement-status', { status }) %></p>
 </header>
 
 <% if (requirement.description) { %>
@@ -21,6 +22,25 @@
   <h2>Acceptance criteria</h2>
   <%# prewrap keeps the line breaks the analyst typed. %>
   <p class="prewrap"><%= requirement.acceptance_criteria %></p>
+</section>
+
+<section class="card">
+  <h2>Tests</h2>
+  <% if (testCases.length === 0) { %>
+    <p class="empty">
+      No test case covers this requirement yet.
+      <a href="/projects/<%= requirement.project_id %>/tests">Go to test cases.</a>
+    </p>
+  <% } else { %>
+    <ul class="list">
+      <% for (const testCase of testCases) { %>
+        <li class="list-row">
+          <a class="list-title" href="/tests/<%= testCase.id %>"><%= testCase.title %></a>
+          <%- include('partials/test-result', { result: testCase.result }) %>
+        </li>
+      <% } %>
+    </ul>
+  <% } %>
 </section>
 
 <%- include('partials/foot') %>

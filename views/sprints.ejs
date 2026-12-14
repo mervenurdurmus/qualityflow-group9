@@ -1,0 +1,56 @@
+<%- include('partials/head', { title }) %>
+
+<header class="page-head">
+  <p class="breadcrumb"><a href="/projects">Projects</a> / <a href="/projects/<%= project.id %>"><%= project.name %></a></p>
+  <p class="eyebrow">Manager / PM</p>
+  <h1>Sprints</h1>
+</header>
+
+<%- include('partials/project-tabs', { project, active: 'sprints' }) %>
+<%- include('partials/error', { error }) %>
+
+<section class="card">
+  <h2>All sprints</h2>
+  <% if (sprints.length === 0) { %>
+    <p class="empty">No sprints yet. A sprint is a short period of work with a chosen set of requirements.</p>
+  <% } else { %>
+    <ul class="list">
+      <% for (const sprint of sprints) { %>
+        <li class="list-row">
+          <a class="list-title" href="/sprints/<%= sprint.id %>"><%= sprint.name %></a>
+          <span class="list-note">
+            <%= sprint.requirement_count %> <%= sprint.requirement_count === 1 ? 'requirement' : 'requirements' %>
+            <span class="badge badge-state badge-<%= sprint.state %>"><%= sprint.state %></span>
+          </span>
+        </li>
+      <% } %>
+    </ul>
+  <% } %>
+</section>
+
+<section class="card">
+  <h2>New sprint</h2>
+  <form class="form" method="post" action="/projects/<%= project.id %>/sprints">
+    <label class="field">
+      <span>Name</span>
+      <input type="text" name="name" required maxlength="<%= limits.title %>" placeholder="Sprint 1">
+    </label>
+    <label class="field">
+      <span>Goal <small>(optional)</small></span>
+      <textarea name="goal" maxlength="<%= limits.text %>"></textarea>
+    </label>
+    <div class="field-pair">
+      <label class="field">
+        <span>Start date <small>(optional)</small></span>
+        <input type="date" name="start_date">
+      </label>
+      <label class="field">
+        <span>End date <small>(optional)</small></span>
+        <input type="date" name="end_date">
+      </label>
+    </div>
+    <div><button class="button" type="submit">Create sprint</button></div>
+  </form>
+</section>
+
+<%- include('partials/foot') %>

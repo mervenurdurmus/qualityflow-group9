@@ -5,7 +5,7 @@
 //   GET  /projects/:projectId            one project: its epics and requirements
 //   POST /projects/:projectId/epics      create an epic with a priority          (FR-04)
 //   POST /epics/:epicId/requirements     create a requirement under an epic      (FR-05)
-//   GET  /requirements/:requirementId    one requirement with its criteria
+//   GET  /requirements/:requirementId    one requirement, its criteria and tests (FR-08)
 //
 // Every POST follows the same three steps:
 //   1. read and check the form (src/forms.js)
@@ -16,6 +16,8 @@
 const express = require('express');
 const { toId, readProjectForm, readEpicForm, readRequirementForm } = require('../forms');
 const { PRIORITIES, sortByPriority } = require('../priority');
+const { statusOf, resultOf } = require('../status');
+const loadProjectStatus = require('../project-status');
 
 function projectRoutes(store) {
   const router = express.Router();
@@ -46,11 +48,15 @@ function projectRoutes(store) {
   async function renderProject(res, project, { status = 200, error = null } = {}) {
     const epics = await store.listEpics(project.id);
     const requirements = await store.listRequirements(project.id);
+    const { statuses } = await loadProjectStatus(store, project.id);
 
-    // Most important epics first, each one with its own requirements.
+    // Most important epics first, each one with its own requirements. Every
+    // requirement gets its current status (FR-21), derived from the test runs.
     const epicsWithRequirements = sortByPriority(epics).map((epic) => ({
       ...epic,
-      requirements: requirements.filter((requirement) => requirement.epic_id === epic.id),
+      requirements: requirements
+        .filter((requirement) => requirement.epic_id === epic.id)
+        .map((requirement) => ({ ...requirement, status: statusOf(statuses, requirement.id) })),
     }));
 
     res.status(status).render('project', {
@@ -113,7 +119,14 @@ function projectRoutes(store) {
     if (!requirement) {
       return next();
     }
-    res.render('requirement', { title: requirement.title, requirement });
+    const { testResults, statuses } = await loadProjectStatus(store, requirement.project_id);
+    const linked = await store.listTestCasesOfRequirement(requirement.id); // FR-08
+    res.render('requirement', {
+      title: requirement.title,
+      requirement,
+      status: statusOf(statuses, requirement.id),
+      testCases: linked.map((testCase) => ({ ...testCase, result: resultOf(testResults, testCase.id) })),
+    });
   });
 
   return router;
