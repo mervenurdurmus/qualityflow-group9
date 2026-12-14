@@ -1,6 +1,7 @@
-<%# The three sections of a project. "active" is the name of the open one. %>
+<%# The four sections of a project. "active" is the name of the open one. %>
 <nav class="tabs" aria-label="Project sections">
-  <a class="tab <%= active === 'requirements' ? 'tab-active' : '' %>" href="/projects/<%= project.id %>">Epics and requirements</a>
+  <a class="tab <%= active === 'epics' ? 'tab-active' : '' %>" href="/projects/<%= project.id %>">Epics</a>
+  <a class="tab <%= active === 'requirements' ? 'tab-active' : '' %>" href="/projects/<%= project.id %>/requirements">Requirements</a>
   <a class="tab <%= active === 'tests' ? 'tab-active' : '' %>" href="/projects/<%= project.id %>/tests">Test cases</a>
   <a class="tab <%= active === 'sprints' ? 'tab-active' : '' %>" href="/projects/<%= project.id %>/sprints">Sprints</a>
 </nav>

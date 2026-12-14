@@ -9,6 +9,7 @@ const {
   resultOf,
   requirementStatusInfo,
   testResultInfo,
+  filterRequirements,
   boardColumns,
   nextSprintState,
   moveStep,
@@ -150,6 +151,37 @@ test('demo flow: fail one step -> failed, rerun with all steps passing -> verifi
   assert.equal(statusAfter(['pass', 'fail', null]), 'failed'); // one step fails
   assert.equal(statusAfter([null, null, null]), 'waiting'); // new run started
   assert.equal(statusAfter(['pass', 'pass', 'pass']), 'verified'); // all steps pass
+});
+
+// ---------- Filtering requirements (FR-07) ----------
+
+const REQUIREMENTS = [
+  { id: 1, epic_id: 10, status: 'verified', sprint_ids: [100] },
+  { id: 2, epic_id: 10, status: 'failed', sprint_ids: [100, 200] },
+  { id: 3, epic_id: 20, status: 'failed', sprint_ids: [] },
+  { id: 4, epic_id: 20, status: 'no_tests', sprint_ids: [200] },
+];
+const NO_FILTER = { epicId: null, status: null, sprintId: null };
+const idsOf = (requirements) => requirements.map((requirement) => requirement.id);
+
+test('without filters every requirement is shown', () => {
+  assert.deepEqual(idsOf(filterRequirements(REQUIREMENTS, NO_FILTER)), [1, 2, 3, 4]);
+});
+
+test('each filter works on its own', () => {
+  assert.deepEqual(idsOf(filterRequirements(REQUIREMENTS, { ...NO_FILTER, epicId: 20 })), [3, 4]);
+  assert.deepEqual(idsOf(filterRequirements(REQUIREMENTS, { ...NO_FILTER, status: 'failed' })), [2, 3]);
+  assert.deepEqual(idsOf(filterRequirements(REQUIREMENTS, { ...NO_FILTER, sprintId: 200 })), [2, 4]);
+});
+
+test('several filters together keep only what matches all of them', () => {
+  assert.deepEqual(idsOf(filterRequirements(REQUIREMENTS, { epicId: 10, status: 'failed', sprintId: null })), [2]);
+  assert.deepEqual(idsOf(filterRequirements(REQUIREMENTS, { epicId: 20, status: 'failed', sprintId: 200 })), []);
+});
+
+test('filtering does not change the list it was given', () => {
+  filterRequirements(REQUIREMENTS, { ...NO_FILTER, epicId: 20 });
+  assert.equal(REQUIREMENTS.length, 4);
 });
 
 // ---------- Board ----------

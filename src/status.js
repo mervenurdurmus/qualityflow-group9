@@ -118,6 +118,20 @@ function testResultInfo(key) {
   return TEST_RESULTS.find((result) => result.key === key);
 }
 
+// ---------- Filtering the requirement list (FR-07) ----------
+
+// requirements: rows that already have .epic_id, .status and .sprint_ids.
+// filters: { epicId, status, sprintId }; a filter that is null is not applied.
+// A requirement is kept only when it matches every filter that is set.
+function filterRequirements(requirements, { epicId, status, sprintId }) {
+  return requirements.filter(
+    (requirement) =>
+      (epicId === null || requirement.epic_id === epicId) &&
+      (status === null || requirement.status === status) &&
+      (sprintId === null || requirement.sprint_ids.includes(sprintId)),
+  );
+}
+
 // Groups requirements into the board columns.
 // requirements: rows that already have a .status field.
 function boardColumns(requirements) {
@@ -167,6 +181,7 @@ module.exports = {
   resultOf,
   requirementStatusInfo,
   testResultInfo,
+  filterRequirements,
   boardColumns,
   nextSprintState,
   moveStep,

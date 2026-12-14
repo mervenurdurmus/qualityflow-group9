@@ -22,17 +22,24 @@ function createStore(db) {
   return {
     // ---------- Projects ----------
 
+    // Every project, newest first. "archived" tells the page which list it
+    // belongs in (FR-03).
     listProjects() {
-      return all(
-        `SELECT id, name, description
-           FROM projects
-          WHERE NOT archived
-          ORDER BY id DESC`,
-      );
+      return all('SELECT id, name, description, archived FROM projects ORDER BY id DESC');
     },
 
     getProject(id) {
-      return one('SELECT id, name, description FROM projects WHERE id = $1', [id]);
+      return one('SELECT id, name, description, archived FROM projects WHERE id = $1', [id]);
+    },
+
+    updateProject(id, { name, description }) {
+      return all('UPDATE projects SET name = $2, description = $3 WHERE id = $1', [id, name, description]);
+    },
+
+    // Archiving hides a project from the main list. Nothing is deleted, so it
+    // can be restored (archived = false) with everything still in place.
+    setProjectArchived(id, archived) {
+      return all('UPDATE projects SET archived = $2 WHERE id = $1', [id, archived]);
     },
 
     // Returns the id of the new project.
@@ -67,6 +74,19 @@ function createStore(db) {
         [projectId, title, description, priority],
       );
       return row.id;
+    },
+
+    updateEpic(id, { title, description, priority }) {
+      return all(
+        'UPDATE epics SET title = $2, description = $3, priority = $4 WHERE id = $1',
+        [id, title, description, priority],
+      );
+    },
+
+    // Deleting an epic also deletes its requirements: the tables are declared
+    // with ON DELETE CASCADE (src/schema.js), so PostgreSQL does it by itself.
+    deleteEpic(id) {
+      return all('DELETE FROM epics WHERE id = $1', [id]);
     },
 
     // ---------- Requirements ----------
@@ -108,6 +128,15 @@ function createStore(db) {
       return row.id;
     },
 
+    updateRequirement(id, { title, description, acceptance_criteria }) {
+      return all(
+        `UPDATE requirements
+            SET title = $2, description = $3, acceptance_criteria = $4, updated_at = now()
+          WHERE id = $1`,
+        [id, title, description, acceptance_criteria],
+      );
+    },
+
     // ---------- Test cases ----------
 
     // step_count is counted by a small query inside the query. count() gives a
@@ -141,6 +170,38 @@ function createStore(db) {
       return row.id;
     },
 
+    updateTestCase(id, { title, description }) {
+      return all(
+        'UPDATE test_cases SET title = $2, description = $3, updated_at = now() WHERE id = $1',
+        [id, title, description],
+      );
+    },
+
+    // Makes a copy of a test case with its steps and its requirement links,
+    // and returns the id of the copy (FR-13). Runs are not copied: the copy
+    // has never been run. left(..., $2) keeps the new title within the limit.
+    async copyTestCase(id, maxTitleLength) {
+      const copy = await one(
+        `INSERT INTO test_cases (project_id, title, description)
+         SELECT project_id, left('Copy of ' || title, $2), description
+           FROM test_cases
+          WHERE id = $1
+         RETURNING id`,
+        [id, maxTitleLength],
+      );
+      await all(
+        `INSERT INTO test_steps (test_case_id, position, action, expected)
+         SELECT $2, position, action, expected FROM test_steps WHERE test_case_id = $1`,
+        [id, copy.id],
+      );
+      await all(
+        `INSERT INTO test_case_requirements (test_case_id, requirement_id)
+         SELECT $2, requirement_id FROM test_case_requirements WHERE test_case_id = $1`,
+        [id, copy.id],
+      );
+      return copy.id;
+    },
+
     // ---------- Steps ----------
 
     listSteps(testCaseId) {
@@ -163,6 +224,24 @@ function createStore(db) {
            FROM test_steps
           WHERE test_case_id = $1`,
         [testCaseId, action, expected],
+      );
+    },
+
+    deleteStep(testCaseId, stepId) {
+      return all('DELETE FROM test_steps WHERE test_case_id = $1 AND id = $2', [testCaseId, stepId]);
+    },
+
+    // Gives the steps the positions 1, 2, 3, ... in the order of the given ids.
+    // unnest(...) WITH ORDINALITY turns the list [7, 5, 9] into the rows
+    // (7, 1), (5, 2), (9, 3): each id with its place in the list. The UPDATE
+    // then copies that place into the step with the same id.
+    setStepOrder(testCaseId, stepIds) {
+      return all(
+        `UPDATE test_steps s
+            SET position = o.position
+           FROM unnest($2::int[]) WITH ORDINALITY AS o(id, position)
+          WHERE s.id = o.id AND s.test_case_id = $1`,
+        [testCaseId, stepIds],
       );
     },
 
@@ -386,6 +465,17 @@ function createStore(db) {
           WHERE s.id = $1 AND r.id = $2
          ON CONFLICT DO NOTHING`,
         [sprintId, requirementId],
+      );
+    },
+
+    // Every (sprint, requirement) pair of a project, for the sprint filter.
+    listSprintLinks(projectId) {
+      return all(
+        `SELECT sr.sprint_id, sr.requirement_id
+           FROM sprint_requirements sr
+           JOIN sprints s ON s.id = sr.sprint_id
+          WHERE s.project_id = $1`,
+        [projectId],
       );
     },
 

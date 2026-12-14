@@ -8,8 +8,17 @@
   <% } %>
 </header>
 
-<%- include('partials/project-tabs', { project, active: 'requirements' }) %>
+<%- include('partials/project-tabs', { project, active: 'epics' }) %>
 <%- include('partials/error', { error }) %>
+
+<% if (project.archived) { %>
+  <div class="banner">
+    <span>This project is archived. It is hidden from the project list.</span>
+    <form method="post" action="/projects/<%= project.id %>/restore">
+      <button class="button button-secondary" type="submit">Restore project</button>
+    </form>
+  </div>
+<% } %>
 
 <% if (epics.length === 0) { %>
   <section class="card">
@@ -65,6 +74,43 @@
         <div><button class="button" type="submit">Add requirement</button></div>
       </form>
     </details>
+
+    <%# The same fields as "New epic", filled with the current values. %>
+    <details class="expand">
+      <summary>Edit epic</summary>
+      <form class="form" method="post" action="/epics/<%= epic.id %>/edit">
+        <label class="field">
+          <span>Title</span>
+          <input type="text" name="title" required maxlength="<%= limits.title %>" value="<%= epic.title %>">
+        </label>
+        <label class="field">
+          <span>Priority</span>
+          <select name="priority">
+            <% for (const priority of priorities) { %>
+              <option value="<%= priority.value %>" <%= priority.value === epic.priority ? 'selected' : '' %>><%= priority.label %></option>
+            <% } %>
+          </select>
+        </label>
+        <label class="field">
+          <span>Description <small>(optional)</small></span>
+          <textarea name="description" maxlength="<%= limits.text %>"><%= epic.description %></textarea>
+        </label>
+        <div><button class="button" type="submit">Save epic</button></div>
+      </form>
+    </details>
+
+    <%# Opening this first and then pressing the button is the confirmation. %>
+    <details class="expand expand-danger">
+      <summary>Delete epic</summary>
+      <p>
+        This deletes the epic together with its
+        <%= epic.requirements.length %> <%= epic.requirements.length === 1 ? 'requirement' : 'requirements' %>.
+        It cannot be undone.
+      </p>
+      <form method="post" action="/epics/<%= epic.id %>/delete">
+        <button class="button button-fail" type="submit">Delete epic</button>
+      </form>
+    </details>
   </section>
 <% } %>
 
@@ -90,5 +136,27 @@
     <div><button class="button" type="submit">Create epic</button></div>
   </form>
 </section>
+
+<details class="card">
+  <summary>Project settings</summary>
+  <form class="form" method="post" action="/projects/<%= project.id %>/edit">
+    <label class="field">
+      <span>Name</span>
+      <input type="text" name="name" required maxlength="<%= limits.title %>" value="<%= project.name %>">
+    </label>
+    <label class="field">
+      <span>Description <small>(optional)</small></span>
+      <textarea name="description" maxlength="<%= limits.text %>"><%= project.description %></textarea>
+    </label>
+    <div><button class="button" type="submit">Save project</button></div>
+  </form>
+
+  <% if (!project.archived) { %>
+    <form class="form-divided" method="post" action="/projects/<%= project.id %>/archive">
+      <p class="muted">Archiving hides the project from the list. Nothing is deleted and it can be restored.</p>
+      <button class="button button-secondary" type="submit">Archive project</button>
+    </form>
+  <% } %>
+</details>
 
 <%- include('partials/foot') %>

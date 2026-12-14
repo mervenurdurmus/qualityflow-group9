@@ -11,6 +11,9 @@
   <% if (testCase.description) { %>
     <p class="lead"><%= testCase.description %></p>
   <% } %>
+  <form method="post" action="/tests/<%= testCase.id %>/copy">
+    <button class="button button-secondary" type="submit">Copy test case</button>
+  </form>
 </header>
 
 <%- include('partials/error', { error }) %>
@@ -22,7 +25,7 @@
   <% } else { %>
     <table class="table">
       <thead>
-        <tr><th class="col-number">#</th><th>Action</th><th>Expected result</th></tr>
+        <tr><th class="col-number">#</th><th>Action</th><th>Expected result</th><th class="col-actions">Order</th></tr>
       </thead>
       <tbody>
         <%# The steps arrive already in order (ORDER BY position). %>
@@ -31,6 +34,18 @@
             <td class="col-number"><%= step.position %></td>
             <td><%= step.action %></td>
             <td><%= step.expected %></td>
+            <td class="col-actions">
+              <%# Up and down share one form: the pressed button is sent as "direction". %>
+              <form class="row-actions" method="post" action="/tests/<%= testCase.id %>/steps/<%= step.id %>/move">
+                <button class="icon-button" type="submit" name="direction" value="up"
+                        aria-label="Move step <%= step.position %> up" <%= step.position === 1 ? 'disabled' : '' %>>↑</button>
+                <button class="icon-button" type="submit" name="direction" value="down"
+                        aria-label="Move step <%= step.position %> down" <%= step.position === steps.length ? 'disabled' : '' %>>↓</button>
+              </form>
+              <form class="row-actions" method="post" action="/tests/<%= testCase.id %>/steps/<%= step.id %>/delete">
+                <button class="icon-button icon-danger" type="submit" aria-label="Delete step <%= step.position %>">✕</button>
+              </form>
+            </td>
           </tr>
         <% } %>
       </tbody>
@@ -101,5 +116,20 @@
     </form>
   <% } %>
 </section>
+
+<details class="card">
+  <summary>Edit test case</summary>
+  <form class="form" method="post" action="/tests/<%= testCase.id %>/edit">
+    <label class="field">
+      <span>Title</span>
+      <input type="text" name="title" required maxlength="<%= limits.title %>" value="<%= testCase.title %>">
+    </label>
+    <label class="field">
+      <span>Description <small>(optional)</small></span>
+      <textarea name="description" maxlength="<%= limits.text %>"><%= testCase.description %></textarea>
+    </label>
+    <div><button class="button" type="submit">Save test case</button></div>
+  </form>
+</details>
 
 <%- include('partials/foot') %>

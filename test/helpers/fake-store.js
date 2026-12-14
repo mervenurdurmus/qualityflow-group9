@@ -36,8 +36,15 @@ function fakeStore() {
     getProject: async (id) => projects.find((p) => p.id === id) ?? null,
     createProject: async (values) => {
       const id = nextId++;
-      projects.push({ id, ...values });
+      projects.push({ id, ...values, archived: false });
       return id;
+    },
+
+    updateProject: async (id, values) => {
+      Object.assign(projects.find((p) => p.id === id), values);
+    },
+    setProjectArchived: async (id, archived) => {
+      projects.find((p) => p.id === id).archived = archived;
     },
 
     listEpics: async (projectId) => epics.filter((e) => e.project_id === projectId),
@@ -46,6 +53,24 @@ function fakeStore() {
       const id = nextId++;
       epics.push({ id, project_id: projectId, ...values });
       return id;
+    },
+
+    updateEpic: async (id, values) => {
+      Object.assign(epics.find((e) => e.id === id), values);
+    },
+    // Like ON DELETE CASCADE: the epic's requirements go with it, and so do
+    // their links to test cases and sprints.
+    deleteEpic: async (id) => {
+      const gone = requirements.filter((r) => r.epic_id === id).map((r) => r.id);
+      const keep = (list, test) => {
+        const kept = list.filter(test);
+        list.length = 0;
+        list.push(...kept);
+      };
+      keep(links, (l) => !gone.includes(l.requirement_id));
+      keep(sprintRequirements, (sr) => !gone.includes(sr.requirement_id));
+      keep(requirements, (r) => r.epic_id !== id);
+      keep(epics, (e) => e.id !== id);
     },
 
     listRequirements: async (projectId) =>
@@ -65,6 +90,10 @@ function fakeStore() {
       return id;
     },
 
+    updateRequirement: async (id, values) => {
+      Object.assign(requirements.find((r) => r.id === id), values);
+    },
+
     listTestCases: async (projectId) =>
       testCases
         .filter((t) => t.project_id === projectId)
@@ -79,6 +108,33 @@ function fakeStore() {
       const id = nextId++;
       testCases.push({ id, project_id: projectId, ...values });
       return id;
+    },
+
+    updateTestCase: async (id, values) => {
+      Object.assign(testCases.find((t) => t.id === id), values);
+    },
+    copyTestCase: async (id, maxTitleLength) => {
+      const original = testCases.find((t) => t.id === id);
+      const copyId = nextId++;
+      testCases.push({ ...original, id: copyId, title: `Copy of ${original.title}`.slice(0, maxTitleLength) });
+      for (const step of steps.filter((s) => s.test_case_id === id)) {
+        steps.push({ ...step, id: nextId++, test_case_id: copyId });
+      }
+      for (const link of links.filter((l) => l.test_case_id === id)) {
+        links.push({ test_case_id: copyId, requirement_id: link.requirement_id });
+      }
+      return copyId;
+    },
+
+    deleteStep: async (testCaseId, stepId) => {
+      const index = steps.findIndex((s) => s.test_case_id === testCaseId && s.id === stepId);
+      if (index !== -1) steps.splice(index, 1);
+    },
+    setStepOrder: async (testCaseId, stepIds) => {
+      stepIds.forEach((stepId, index) => {
+        const step = steps.find((s) => s.test_case_id === testCaseId && s.id === stepId);
+        if (step) step.position = index + 1;
+      });
     },
 
     listSteps: async (testCaseId) =>
@@ -197,6 +253,8 @@ function fakeStore() {
         sprintRequirements.push({ sprint_id: sprintId, requirement_id: requirementId });
       }
     },
+    listSprintLinks: async (projectId) =>
+      sprintRequirements.filter((sr) => sprints.find((s) => s.id === sr.sprint_id).project_id === projectId),
     removeSprintRequirement: async (sprintId, requirementId) => {
       const index = sprintRequirements.findIndex((sr) => sr.sprint_id === sprintId && sr.requirement_id === requirementId);
       if (index !== -1) sprintRequirements.splice(index, 1);

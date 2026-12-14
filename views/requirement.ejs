@@ -11,6 +11,8 @@
   <p><%- include('partials/requirement-status', { status }) %></p>
 </header>
 
+<%- include('partials/error', { error }) %>
+
 <% if (requirement.description) { %>
   <section class="card">
     <h2>Description</h2>
@@ -42,5 +44,24 @@
     </ul>
   <% } %>
 </section>
+
+<details class="card">
+  <summary>Edit requirement</summary>
+  <form class="form" method="post" action="/requirements/<%= requirement.id %>/edit">
+    <label class="field">
+      <span>Title</span>
+      <input type="text" name="title" required maxlength="<%= limits.title %>" value="<%= requirement.title %>">
+    </label>
+    <label class="field">
+      <span>Description <small>(optional)</small></span>
+      <textarea name="description" maxlength="<%= limits.text %>"><%= requirement.description %></textarea>
+    </label>
+    <label class="field">
+      <span>Acceptance criteria</span>
+      <textarea name="acceptance_criteria" required maxlength="<%= limits.text %>"><%= requirement.acceptance_criteria %></textarea>
+    </label>
+    <div><button class="button" type="submit">Save requirement</button></div>
+  </form>
+</details>
 
 <%- include('partials/foot') %>

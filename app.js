@@ -10,6 +10,7 @@ const path = require('node:path');
 const express = require('express');
 const createStore = require('./src/store');
 const projectRoutes = require('./src/routes/projects');
+const requirementRoutes = require('./src/routes/requirements');
 const testCaseRoutes = require('./src/routes/test-cases');
 const runRoutes = require('./src/routes/runs');
 const sprintRoutes = require('./src/routes/sprints');
@@ -85,6 +86,7 @@ function createApp(db, store = createStore(db)) {
   });
 
   app.use(projectRoutes(store));
+  app.use(requirementRoutes(store));
   app.use(testCaseRoutes(store));
   app.use(runRoutes(store));
   app.use(sprintRoutes(store));

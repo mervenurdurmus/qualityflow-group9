@@ -48,10 +48,11 @@ test('getProject returns the row, or null when there is none', async () => {
   assert.equal(missing, null);
 });
 
-test('listProjects leaves archived projects out', async () => {
-  const db = fakeDb([]);
-  await createStore(db).listProjects();
-  assert.match(db.queries[0].sql, /WHERE NOT archived/);
+test('listProjects returns every project with its archived flag', async () => {
+  const rows = [{ id: 2, name: 'B', archived: true }, { id: 1, name: 'A', archived: false }];
+  const db = fakeDb(rows);
+  assert.deepEqual(await createStore(db).listProjects(), rows);
+  assert.match(db.queries[0].sql, /SELECT id, name, description, archived FROM projects/);
 });
 
 test('createEpic stores the epic under its project', async () => {
@@ -242,4 +243,71 @@ test('removeSprintRequirement deletes the link, not the requirement', async () =
 
   assert.match(db.queries[0].sql, /DELETE FROM sprint_requirements WHERE sprint_id = \$1 AND requirement_id = \$2/);
   assert.deepEqual(db.queries.map((q) => q.params), [[4, 3], [4]]);
+});
+
+// ---------- Editing, archiving, deleting, copying, reordering ----------
+
+test('update functions change only the row with the given id', async () => {
+  const db = fakeDb([]);
+  const store = createStore(db);
+  await store.updateProject(1, { name: 'N', description: 'D' });
+  await store.updateEpic(2, { title: 'T', description: 'D', priority: 'low' });
+  await store.updateRequirement(3, { title: 'T', description: 'D', acceptance_criteria: 'A' });
+  await store.updateTestCase(4, { title: 'T', description: 'D' });
+
+  for (const { sql } of db.queries) {
+    assert.match(sql, /^\s*UPDATE [a-z_]+\s+SET [\s\S]*WHERE id = \$1$/);
+  }
+  assert.deepEqual(db.queries.map((q) => q.params), [
+    [1, 'N', 'D'],
+    [2, 'T', 'D', 'low'],
+    [3, 'T', 'D', 'A'],
+    [4, 'T', 'D'],
+  ]);
+});
+
+test('archiving flips a flag and deletes nothing', async () => {
+  const db = fakeDb([]);
+  const store = createStore(db);
+  await store.setProjectArchived(1, true);
+  await store.setProjectArchived(1, false);
+
+  assert.match(db.queries[0].sql, /UPDATE projects SET archived = \$2 WHERE id = \$1/);
+  assert.deepEqual(db.queries.map((q) => q.params), [[1, true], [1, false]]);
+});
+
+test('deleteEpic deletes the epic row (the database cascades to its requirements)', async () => {
+  const db = fakeDb([]);
+  await createStore(db).deleteEpic(2);
+  assert.deepEqual(db.queries, [{ sql: 'DELETE FROM epics WHERE id = $1', params: [2] }]);
+});
+
+test('copyTestCase copies the test case, then its steps, then its links', async () => {
+  const db = fakeDb([{ id: 9 }]);
+  const copyId = await createStore(db).copyTestCase(4, 120);
+
+  assert.equal(copyId, 9);
+  assert.match(db.queries[0].sql, /INSERT INTO test_cases[\s\S]*left\('Copy of ' \|\| title, \$2\)/);
+  assert.match(db.queries[1].sql, /INSERT INTO test_steps[\s\S]*FROM test_steps WHERE test_case_id = \$1/);
+  assert.match(db.queries[2].sql, /INSERT INTO test_case_requirements[\s\S]*WHERE test_case_id = \$1/);
+  assert.deepEqual(db.queries.map((q) => q.params), [[4, 120], [4, 9], [4, 9]]);
+});
+
+test('deleteStep and setStepOrder only touch steps of the given test case', async () => {
+  const db = fakeDb([]);
+  const store = createStore(db);
+  await store.deleteStep(4, 11);
+  await store.setStepOrder(4, [12, 10]);
+
+  assert.match(db.queries[0].sql, /DELETE FROM test_steps WHERE test_case_id = \$1 AND id = \$2/);
+  assert.match(db.queries[1].sql, /WITH ORDINALITY/);
+  assert.match(db.queries[1].sql, /s\.test_case_id = \$1/);
+  assert.deepEqual(db.queries.map((q) => q.params), [[4, 11], [4, [12, 10]]]);
+});
+
+test('listSprintLinks asks for the links of one project', async () => {
+  const db = fakeDb([]);
+  await createStore(db).listSprintLinks(1);
+  assert.match(db.queries[0].sql, /WHERE s\.project_id = \$1/);
+  assert.deepEqual(db.queries[0].params, [1]);
 });

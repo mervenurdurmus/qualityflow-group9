@@ -1,0 +1,74 @@
+<%- include('partials/head', { title }) %>
+
+<header class="page-head">
+  <p class="breadcrumb"><a href="/projects">Projects</a> / <a href="/projects/<%= project.id %>"><%= project.name %></a></p>
+  <p class="eyebrow">Business analyst</p>
+  <h1>Requirements</h1>
+</header>
+
+<%- include('partials/project-tabs', { project, active: 'requirements' }) %>
+
+<section class="card">
+  <%# method="get": the chosen filters go into the address (?epic=3&status=failed),
+      nothing is saved. "selected" marks the filter that is active now. %>
+  <form class="filters" method="get" action="/projects/<%= project.id %>/requirements">
+    <label class="field">
+      <span>Epic</span>
+      <select name="epic">
+        <option value="">All epics</option>
+        <% for (const epic of epics) { %>
+          <option value="<%= epic.id %>" <%= filters.epicId === epic.id ? 'selected' : '' %>><%= epic.title %></option>
+        <% } %>
+      </select>
+    </label>
+    <label class="field">
+      <span>Status</span>
+      <select name="status">
+        <option value="">All statuses</option>
+        <% for (const status of statuses) { %>
+          <option value="<%= status.key %>" <%= filters.status === status.key ? 'selected' : '' %>><%= status.label %></option>
+        <% } %>
+      </select>
+    </label>
+    <label class="field">
+      <span>Sprint</span>
+      <select name="sprint">
+        <option value="">All sprints</option>
+        <% for (const sprint of sprints) { %>
+          <option value="<%= sprint.id %>" <%= filters.sprintId === sprint.id ? 'selected' : '' %>><%= sprint.name %></option>
+        <% } %>
+      </select>
+    </label>
+    <div class="actions">
+      <button class="button" type="submit">Filter</button>
+      <a class="button button-secondary" href="/projects/<%= project.id %>/requirements">Clear</a>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Showing <%= requirements.length %> of <%= total %></h2>
+  <% if (total === 0) { %>
+    <p class="empty">This project has no requirements yet. <a href="/projects/<%= project.id %>">Add one under an epic.</a></p>
+  <% } else if (requirements.length === 0) { %>
+    <p class="empty">No requirement matches these filters.</p>
+  <% } else { %>
+    <table class="table">
+      <thead>
+        <tr><th>Requirement</th><th>Epic</th><th>Sprint</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        <% for (const requirement of requirements) { %>
+          <tr>
+            <td><a class="list-title" href="/requirements/<%= requirement.id %>"><%= requirement.title %></a></td>
+            <td><%= requirement.epic_title %></td>
+            <td><%= requirement.sprint_names.join(', ') || '–' %></td>
+            <td><%- include('partials/requirement-status', { status: requirement.status }) %></td>
+          </tr>
+        <% } %>
+      </tbody>
+    </table>
+  <% } %>
+</section>
+
+<%- include('partials/foot') %>

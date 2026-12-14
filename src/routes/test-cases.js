@@ -5,13 +5,17 @@
 //   GET  /tests/:testCaseId                one test case: steps and requirements
 //   POST /tests/:testCaseId/steps          add a step at the end                  (FR-11)
 //   POST /tests/:testCaseId/requirements   choose the requirements it covers      (FR-10)
+//   POST /tests/:testCaseId/edit           change title and description           (FR-12)
+//   POST /tests/:testCaseId/copy           copy it with steps and links           (FR-13)
+//   POST /tests/:testCaseId/steps/:stepId/move     move a step up or down         (FR-11)
+//   POST /tests/:testCaseId/steps/:stepId/delete   delete a step                  (FR-11)
 // The test case page also lists its runs (FR-24); starting one is in routes/runs.js.
 //
 // Same three steps as in routes/projects.js: read and check the form, show the
 // page again with a message when something is wrong, otherwise save and redirect.
 const express = require('express');
-const { toId, readTestCaseForm, readStepForm, readRequirementIds } = require('../forms');
-const { testResult, resultOf } = require('../status');
+const { LIMITS, toId, readTestCaseForm, readStepForm, readRequirementIds } = require('../forms');
+const { testResult, resultOf, moveStep } = require('../status');
 const loadProjectStatus = require('../project-status');
 
 function testCaseRoutes(store) {
@@ -122,6 +126,66 @@ function testCaseRoutes(store) {
 
     // No error case here: no ticked box simply means "covers nothing".
     await store.setTestCaseRequirements(testCase.id, readRequirementIds(req.body));
+    res.redirect(303, `/tests/${testCase.id}`);
+  });
+
+  // ---------- Edit and copy ----------
+
+  router.post('/tests/:testCaseId/edit', async (req, res, next) => {
+    const id = toId(req.params.testCaseId);
+    const testCase = id && (await store.getTestCase(id));
+    if (!testCase) {
+      return next();
+    }
+
+    const { values, error } = readTestCaseForm(req.body);
+    if (error) {
+      return renderTestCase(res, testCase, { status: 400, error });
+    }
+    await store.updateTestCase(testCase.id, values);
+    res.redirect(303, `/tests/${testCase.id}`);
+  });
+
+  router.post('/tests/:testCaseId/copy', async (req, res, next) => {
+    const id = toId(req.params.testCaseId);
+    const testCase = id && (await store.getTestCase(id));
+    if (!testCase) {
+      return next();
+    }
+    const copyId = await store.copyTestCase(testCase.id, LIMITS.title);
+    res.redirect(303, `/tests/${copyId}`); // open the copy
+  });
+
+  // ---------- Reorder and delete steps ----------
+
+  router.post('/tests/:testCaseId/steps/:stepId/move', async (req, res, next) => {
+    const id = toId(req.params.testCaseId);
+    const stepId = toId(req.params.stepId);
+    const testCase = id && (await store.getTestCase(id));
+    if (!testCase || !stepId) {
+      return next();
+    }
+
+    // The new order is worked out by the pure function moveStep() in
+    // src/status.js; the store then renumbers the steps 1, 2, 3, ...
+    const direction = req.body?.direction === 'up' ? 'up' : 'down';
+    const stepIds = (await store.listSteps(testCase.id)).map((step) => step.id);
+    await store.setStepOrder(testCase.id, moveStep(stepIds, stepId, direction));
+    res.redirect(303, `/tests/${testCase.id}`);
+  });
+
+  router.post('/tests/:testCaseId/steps/:stepId/delete', async (req, res, next) => {
+    const id = toId(req.params.testCaseId);
+    const stepId = toId(req.params.stepId);
+    const testCase = id && (await store.getTestCase(id));
+    if (!testCase || !stepId) {
+      return next();
+    }
+
+    await store.deleteStep(testCase.id, stepId);
+    // Close the gap the deleted step left: 1, 3, 4 becomes 1, 2, 3.
+    const remaining = (await store.listSteps(testCase.id)).map((step) => step.id);
+    await store.setStepOrder(testCase.id, remaining);
     res.redirect(303, `/tests/${testCase.id}`);
   });
 

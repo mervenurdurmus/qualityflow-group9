@@ -11,6 +11,7 @@ const {
   readRequirementIds,
   readStepResultForm,
   readSprintForm,
+  readRequirementFilter,
 } = require('../src/forms');
 const { PRIORITIES, isPriority, sortByPriority } = require('../src/priority');
 
@@ -173,6 +174,25 @@ test('sprint form rejects dates that are malformed or do not exist', () => {
 test('sprint form rejects an end date before the start date', () => {
   const { error } = readSprintForm({ name: 'S', start_date: '2026-12-14', end_date: '2026-12-01' });
   assert.equal(error, 'End date cannot be before the start date.');
+});
+
+// ---------- Requirement filters from the address ----------
+
+test('filters are read from the query string', () => {
+  assert.deepEqual(readRequirementFilter({ epic: '3', status: 'failed', sprint: '2' }), {
+    epicId: 3,
+    status: 'failed',
+    sprintId: 2,
+  });
+});
+
+test('a missing, empty or invalid filter means "do not filter"', () => {
+  const none = { epicId: null, status: null, sprintId: null };
+  assert.deepEqual(readRequirementFilter({}), none);
+  assert.deepEqual(readRequirementFilter(undefined), none);
+  assert.deepEqual(readRequirementFilter({ epic: '', status: '', sprint: '' }), none);
+  assert.deepEqual(readRequirementFilter({ epic: 'abc', status: 'done', sprint: '1 OR 1=1' }), none);
+  assert.deepEqual(readRequirementFilter({ epic: ['1', '2'], status: ['failed'] }), none); // sent twice
 });
 
 // ---------- Priorities ----------

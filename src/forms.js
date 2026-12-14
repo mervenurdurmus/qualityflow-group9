@@ -8,6 +8,7 @@
 // values: the cleaned fields, named like the database columns.
 // error:  null when the form is fine, otherwise a message for the user.
 const { isPriority } = require('./priority');
+const { REQUIREMENT_STATUSES } = require('./status');
 
 // Also used by the templates for the maxlength of the inputs (see app.js).
 const LIMITS = { title: 120, text: 4000 };
@@ -147,6 +148,18 @@ function readSprintForm(body = {}) {
   return { values, error };
 }
 
+// The filters of the requirement list, read from the address:
+//   /projects/1/requirements?epic=3&status=failed&sprint=2
+// Anything missing or not valid becomes null, which means "do not filter".
+function readRequirementFilter(query = {}) {
+  const knownStatus = REQUIREMENT_STATUSES.some((status) => status.key === query.status);
+  return {
+    epicId: toId(query.epic ?? ''),
+    status: knownStatus ? query.status : null,
+    sprintId: toId(query.sprint ?? ''),
+  };
+}
+
 // The Pass / Fail buttons of one step in a run. Both buttons are named
 // "result"; the browser sends the value of the one that was pressed.
 function readStepResultForm(body = {}) {
@@ -171,4 +184,5 @@ module.exports = {
   readRequirementIds,
   readStepResultForm,
   readSprintForm,
+  readRequirementFilter,
 };

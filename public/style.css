@@ -352,6 +352,51 @@ input[type="date"] {
 }
 .link-button:hover { color: var(--failed); }
 
+/* A quieter button for secondary actions (copy, archive, restore, clear). */
+.button-secondary { background: #ffffff; color: var(--brand); border: 1px solid var(--line); }
+.button-secondary:hover { background: var(--bg); }
+
+/* Small square buttons in the steps table: move up, move down, delete. */
+.col-actions { width: 120px; white-space: nowrap; }
+.row-actions { display: inline-flex; gap: 4px; }
+.icon-button {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--ink);
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+.icon-button:hover { background: var(--bg); }
+.icon-button:disabled { opacity: 0.35; cursor: default; }
+.icon-danger:hover { background: var(--failed-bg); color: var(--failed); border-color: var(--failed); }
+
+/* The filter row of the requirement list. */
+.filters { display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 12px; align-items: end; }
+
+/* Notice on an archived project. */
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--waiting);
+  border-radius: var(--radius);
+  background: var(--waiting-bg);
+  color: var(--waiting);
+  font-weight: 600;
+}
+
+/* A whole card that stays folded until its title is clicked. */
+details.card > summary { color: var(--brand); font-weight: 600; cursor: pointer; }
+.expand-danger summary { color: var(--failed); }
+.expand-danger p { margin-top: 10px; }
+.page-head form { margin-top: 4px; }
+
 /* A form that stays folded until its title is clicked (<details>). */
 .expand { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .expand summary { color: var(--brand); font-weight: 600; cursor: pointer; }
@@ -380,4 +425,5 @@ input[type="date"] {
   .content { padding: 20px 16px 40px; }
   .grid-3 { grid-template-columns: 1fr; }
   .board-columns { grid-template-columns: 1fr 1fr; }
+  .filters { grid-template-columns: 1fr; }
 }

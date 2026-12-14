@@ -26,6 +26,22 @@
   <% } %>
 </section>
 
+<% if (archived.length > 0) { %>
+  <section class="card">
+    <h2>Archived</h2>
+    <ul class="list">
+      <% for (const project of archived) { %>
+        <li class="list-row">
+          <a class="list-title" href="/projects/<%= project.id %>"><%= project.name %></a>
+          <form method="post" action="/projects/<%= project.id %>/restore">
+            <button class="button button-secondary" type="submit">Restore</button>
+          </form>
+        </li>
+      <% } %>
+    </ul>
+  </section>
+<% } %>
+
 <section class="card">
   <h2>New project</h2>
   <form class="form" method="post" action="/projects">

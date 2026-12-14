@@ -34,7 +34,7 @@ test('creating a project saves it and redirects to its page', async () => {
   const created = await postForm(app, '/projects', { name: '  Mobile banking ', description: 'New app' });
   assert.equal(created.status, 303);
   assert.equal(created.headers.location, '/projects/1');
-  assert.deepEqual(store.projects, [{ id: 1, name: 'Mobile banking', description: 'New app' }]);
+  assert.deepEqual(store.projects, [{ id: 1, name: 'Mobile banking', description: 'New app', archived: false }]);
 
   const list = await request(app).get('/projects');
   assert.match(list.text, /Mobile banking/);
