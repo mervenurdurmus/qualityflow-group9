@@ -155,7 +155,7 @@ a { color: var(--ink); text-underline-offset: 3px; }
 .wordmark-bar .seg-waiting,
 .wordmark-bar .seg-no_tests { flex: 2; }
 
-.home-actions { display: flex; justify-content: flex-end; padding-top: 10px; }
+.home-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 10px; }
 
 .hero {
   display: flex;

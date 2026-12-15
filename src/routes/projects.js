@@ -3,6 +3,7 @@ const { toId, readProjectForm, readEpicForm, readRequirementForm } = require('..
 const { PRIORITIES, sortByPriority } = require('../priority');
 const { statusOf, boardColumns, REQUIREMENT_STATUSES } = require('../status');
 const loadProjectStatus = require('../project-status');
+const { DEMO_PROJECT_NAME, createDemoProject } = require('../demo-data');
 
 const BAR_STATUSES = [...REQUIREMENT_STATUSES].reverse();
 
@@ -38,7 +39,15 @@ function projectRoutes(store) {
       projects: await loadOpenProjects(projects),
       archived: projects.filter((project) => project.archived),
       statuses: BAR_STATUSES,
+      hasDemo: projects.some((project) => project.name === DEMO_PROJECT_NAME),
     });
+  });
+
+  // Creates the Mobile Banking demo project (the same data as `npm run seed`).
+  // Running it again creates nothing and opens the existing demo project.
+  router.post('/projects/demo', async (req, res) => {
+    const { projectId } = await createDemoProject(store);
+    res.redirect(303, `/projects/${projectId}`);
   });
 
   router.get('/projects/list', async (req, res) => {

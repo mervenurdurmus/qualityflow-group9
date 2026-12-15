@@ -1,19 +1,25 @@
-const express = require('express');
-const { toId, readSprintForm } = require('../forms');
-const { statusOf, boardColumns, nextSprintState } = require('../status');
-const loadProjectStatus = require('../project-status');
+const express = require("express");
+const { toId, readSprintForm } = require("../forms");
+const { statusOf, boardColumns, nextSprintState } = require("../status");
+const loadProjectStatus = require("../project-status");
 
-const CLOSED_MESSAGE = 'A closed sprint cannot be changed.';
+const CLOSED_MESSAGE = "A closed sprint cannot be changed.";
 
 function sprintRoutes(store) {
   const router = express.Router();
 
-  async function renderSprintList(res, project, { status = 200, error = null } = {}) {
+  async function renderSprintList(
+    res,
+    project,
+    { status = 200, error = null } = {},
+  ) {
     const sprints = await store.listSprints(project.id);
-    res.status(status).render('sprints', { title: 'Sprints', project, sprints, error });
+    res
+      .status(status)
+      .render("sprints", { title: "Sprints", project, sprints, error });
   }
 
-  router.get('/projects/:projectId/sprints', async (req, res, next) => {
+  router.get("/projects/:projectId/sprints", async (req, res, next) => {
     const id = toId(req.params.projectId);
     const project = id && (await store.getProject(id));
     if (!project) {
@@ -22,7 +28,7 @@ function sprintRoutes(store) {
     await renderSprintList(res, project);
   });
 
-  router.post('/projects/:projectId/sprints', async (req, res, next) => {
+  router.post("/projects/:projectId/sprints", async (req, res, next) => {
     const id = toId(req.params.projectId);
     const project = id && (await store.getProject(id));
     if (!project) {
@@ -48,14 +54,21 @@ function sprintRoutes(store) {
     return { requirements, columns: boardColumns(withStatus) };
   }
 
-  async function renderSprint(res, sprint, { status = 200, error = null } = {}) {
+  async function renderSprint(
+    res,
+    sprint,
+    { status = 200, error = null } = {},
+  ) {
     const { requirements, columns } = await loadBoard(sprint);
 
     const inSprint = requirements.map((requirement) => requirement.id);
     const all = await store.listRequirements(sprint.project_id);
-    const available = all.filter((requirement) => !inSprint.includes(requirement.id));
+    const available = all.filter(
+      (requirement) => !inSprint.includes(requirement.id),
+    );
 
-    res.status(status).render('sprint', {
+    res.status(status).render("sprint", {
+      // views/sprint.ejs
       title: sprint.name,
       sprint,
       columns,
@@ -70,7 +83,7 @@ function sprintRoutes(store) {
     return id ? store.getSprint(id) : null;
   }
 
-  router.get('/sprints/:sprintId', async (req, res, next) => {
+  router.get("/sprints/:sprintId", async (req, res, next) => {
     const sprint = await findSprint(req);
     if (!sprint) {
       return next();
@@ -78,16 +91,16 @@ function sprintRoutes(store) {
     await renderSprint(res, sprint);
   });
 
-  router.get('/sprints/:sprintId/board', async (req, res, next) => {
+  router.get("/sprints/:sprintId/board", async (req, res, next) => {
     const sprint = await findSprint(req);
     if (!sprint) {
       return next();
     }
     const { columns } = await loadBoard(sprint);
-    res.render('partials/board', { sprint, columns });
+    res.render("partials/board", { sprint, columns });
   });
 
-  router.post('/sprints/:sprintId/advance', async (req, res, next) => {
+  router.post("/sprints/:sprintId/advance", async (req, res, next) => {
     const sprint = await findSprint(req);
     if (!sprint) {
       return next();
@@ -101,35 +114,44 @@ function sprintRoutes(store) {
     res.redirect(303, `/sprints/${sprint.id}`);
   });
 
-  router.post('/sprints/:sprintId/requirements', async (req, res, next) => {
+  router.post("/sprints/:sprintId/requirements", async (req, res, next) => {
     const sprint = await findSprint(req);
     if (!sprint) {
       return next();
     }
-    if (sprint.state === 'closed') {
+    if (sprint.state === "closed") {
       return renderSprint(res, sprint, { status: 400, error: CLOSED_MESSAGE });
     }
 
-    const requirementId = toId(req.body?.requirement_id ?? '');
+    const requirementId = toId(req.body?.requirement_id ?? "");
     if (!requirementId) {
-      return renderSprint(res, sprint, { status: 400, error: 'Choose a requirement to add.' });
+      return renderSprint(res, sprint, {
+        status: 400,
+        error: "Choose a requirement to add.",
+      });
     }
     await store.addSprintRequirement(sprint.id, requirementId);
     res.redirect(303, `/sprints/${sprint.id}`);
   });
 
-  router.post('/sprints/:sprintId/requirements/:requirementId/remove', async (req, res, next) => {
-    const sprint = await findSprint(req);
-    const requirementId = toId(req.params.requirementId);
-    if (!sprint || !requirementId) {
-      return next();
-    }
-    if (sprint.state === 'closed') {
-      return renderSprint(res, sprint, { status: 400, error: CLOSED_MESSAGE });
-    }
-    await store.removeSprintRequirement(sprint.id, requirementId);
-    res.redirect(303, `/sprints/${sprint.id}`);
-  });
+  router.post(
+    "/sprints/:sprintId/requirements/:requirementId/remove",
+    async (req, res, next) => {
+      const sprint = await findSprint(req);
+      const requirementId = toId(req.params.requirementId);
+      if (!sprint || !requirementId) {
+        return next();
+      }
+      if (sprint.state === "closed") {
+        return renderSprint(res, sprint, {
+          status: 400,
+          error: CLOSED_MESSAGE,
+        });
+      }
+      await store.removeSprintRequirement(sprint.id, requirementId);
+      res.redirect(303, `/sprints/${sprint.id}`);
+    },
+  );
 
   return router;
 }

@@ -249,3 +249,32 @@ test('unknown requirement gives the 404 page', async () => {
   const r = await request(createApp(db, fakeStore())).get('/requirements/42');
   assert.equal(r.status, 404);
 });
+
+test('the start page offers the demo data until the demo project exists', async () => {
+  const store = fakeStore();
+  const app = createApp(db, store);
+
+  const before = await request(app).get('/projects');
+  assert.match(before.text, /<form method="post" action="\/projects\/demo">/);
+
+  const r = await request(app).post('/projects/demo');
+  assert.equal(r.status, 303);
+  const projects = await store.listProjects();
+  assert.equal(projects.length, 1);
+  assert.equal(r.headers.location, `/projects/${projects[0].id}`);
+
+  const after = await request(app).get('/projects');
+  assert.doesNotMatch(after.text, /action="\/projects\/demo"/);
+});
+
+test('loading the demo data twice creates one demo project', async () => {
+  const store = fakeStore();
+  const app = createApp(db, store);
+
+  const first = await request(app).post('/projects/demo');
+  const second = await request(app).post('/projects/demo');
+
+  assert.equal(second.status, 303);
+  assert.equal(second.headers.location, first.headers.location);
+  assert.equal((await store.listProjects()).length, 1);
+});

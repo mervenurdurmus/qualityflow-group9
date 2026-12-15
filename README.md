@@ -165,8 +165,9 @@ npm audit --audit-level=high
 ```
 
 The tests need no PostgreSQL server. Route tests run the real Express app against an
-in-memory store (`test/helpers/fake-store.js`); the tests of `src/store.js` check the
-SQL text and its parameters with a fake database object.
+in-memory store (`test/helpers/fake-store.js`). The SQL in `src/store.js` is not covered by
+automated tests yet; it was checked by hand against PostgreSQL with `docker compose` and the
+demo data. Integration tests against a real PostgreSQL in the pipeline are the next step.
 
 ## Pipeline
 

@@ -1,6 +1,11 @@
 <%- include('partials/head', { title, hero: true }) %>
 
 <div class="home-actions">
+  <% if (!hasDemo) { %>
+    <form method="post" action="/projects/demo">
+      <button class="button button-secondary" type="submit">Load demo data</button>
+    </form>
+  <% } %>
   <a class="button" href="/projects/new">New project</a>
 </div>
 
